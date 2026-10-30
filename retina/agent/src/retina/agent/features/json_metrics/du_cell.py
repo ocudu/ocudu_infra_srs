@@ -28,6 +28,7 @@ class DuCellAnalyzer(JsonMetricsAnalyzer):  # pylint: disable=too-many-instance-
         self._nof_conres_issues: int = 0
         self._total_prach_preambles: int = 0
         self._two_step_prachs_detected: int = 0
+        self._nof_prach_per_ssb_idx: List[int] = []
         self._max_late_dl_harqs: int = 0
         self._max_late_ul_harqs: int = 0
         self._pdsch_prbs_mov_av: List[MovingAverage] = []
@@ -44,6 +45,12 @@ class DuCellAnalyzer(JsonMetricsAnalyzer):  # pylint: disable=too-many-instance-
             # Counted from the first report onwards, a RA may happen before the startup report is discarded.
             self._total_prach_preambles += cm.get("total_prach_preambles", 0)
             self._two_step_prachs_detected += cm.get("two_step_prachs_detected", 0)
+            # Preambles per SSB index of their RACH occasion
+            per_ssb = cm.get("prach_preambles_per_ssb", [])
+            if len(per_ssb) > len(self._nof_prach_per_ssb_idx):
+                self._nof_prach_per_ssb_idx.extend([0] * (len(per_ssb) - len(self._nof_prach_per_ssb_idx)))
+            for ssb_idx, nof_preambles in enumerate(per_ssb):
+                self._nof_prach_per_ssb_idx[ssb_idx] += nof_preambles
             if self._first_cell_report:
                 self._first_cell_report = False
                 continue
@@ -73,6 +80,7 @@ class DuCellAnalyzer(JsonMetricsAnalyzer):  # pylint: disable=too-many-instance-
                 nof_conres_issues=self._nof_conres_issues,
                 total_prach_preambles=self._total_prach_preambles,
                 two_step_prachs_detected=self._two_step_prachs_detected,
+                nof_prach_per_ssb_idx=self._nof_prach_per_ssb_idx,
                 max_late_dl_harqs=self._max_late_dl_harqs,
                 max_late_ul_harqs=self._max_late_ul_harqs,
                 pdsch_prbs_used_per_tdd_slot_idx=[round(ma.get_average()) for ma in self._pdsch_prbs_mov_av],

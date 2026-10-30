@@ -159,7 +159,8 @@ class AmarisoftUeBase(AmarisoftBaseDriver, metaclass=ABCMeta):
                 # Logging
                 **self._get_log_variables(ue_defaults.log_level, self.AMARISOFT_LOG_FILENAME),
                 # RF drivers
-                "zmq_def": (
+                # Indexed by the template to apply rx_port_list
+                "zmq_def": tuple(
                     (
                         f"tcp://*:{testbed_defaults.port_array[i]}",
                         f"tcp://{request.du_definition[i if len(request.du_definition) > 1 else 0].zmq_ip}:"

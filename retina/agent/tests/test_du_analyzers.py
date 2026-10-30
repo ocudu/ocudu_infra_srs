@@ -480,6 +480,38 @@ class TestDuCellAnalyzerErrorIndications(unittest.TestCase):
         self.assertEqual(self.a.report().du.nof_error_indications, 8)
 
 
+# ── TestDuCellAnalyzer — PRACH preambles per SSB ─────────────────────────────
+
+
+class TestDuCellAnalyzerPrachPerSsb(unittest.TestCase):
+    """prach_preambles_per_ssb is summed per SSB index over every report, the first one included."""
+
+    def setUp(self):
+        self.a = DuCellAnalyzer()
+
+    def _record(self, ts, per_ssb=None):
+        cell_metrics = make_cell_metrics()
+        if per_ssb is not None:
+            cell_metrics["prach_preambles_per_ssb"] = per_ssb
+        return make_record(ts, [make_cell(cell_metrics=cell_metrics, ue_list=[make_ue(1)])])
+
+    def test_accumulates_per_ssb_from_the_first_record(self):
+        self.a.process(self._record(_T0, [0, 2, 0]))
+        self.a.process(self._record(_T1, [0, 1, 1]))
+        self.assertEqual(list(self.a.report().du.nof_prach_per_ssb_idx), [0, 3, 1])
+
+    def test_missing_key_reports_no_ssb(self):
+        self.a.process(self._record(_T0))
+        self.a.process(self._record(_T1))
+        self.assertEqual(list(self.a.report().du.nof_prach_per_ssb_idx), [])
+
+    def test_lists_of_different_length_are_aligned_by_ssb_index(self):
+        self.a.process(self._record(_T0, [1]))
+        self.a.process(self._record(_T1, [0, 0, 4]))
+        self.a.process(self._record(_T2, [2, 1]))
+        self.assertEqual(list(self.a.report().du.nof_prach_per_ssb_idx), [3, 1, 4])
+
+
 # ── TestDuCellAnalyzer — Late HARQs ──────────────────────────────────────────
 
 

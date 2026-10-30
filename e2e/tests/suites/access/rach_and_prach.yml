@@ -337,3 +337,61 @@ prach_config_1_fdd:
     all.warnings_le: 0
     du.prach_configuration_index_eq: 42
   feature_ids: [MVP-FUNC-PHY-16-2]
+
+# Random access and attach on a selected SSB of a multi-SSB burst. The gNB sends SSB k on DL port k only
+# (ssb_ports.yml), and over ZMQ each gNB port reaches one UE RX channel. The Amarisoft UE searches the cell on RX
+# channel 0 only, so the UE RX port order (rx_port_list) selects the SSB, and the gNB port, used by all the UEs. The
+# gNB config is the same in all the cases. du.prach_ssb_index_eq reads the per-SSB PRACH counter of the gNB cell
+# metrics (prach_preambles_per_ssb).
+
+# Verify random access, attach and traffic on SSB 0, received on UE RX channel 0.
+ssb_0_on_ue_rx_0: &ssb_beams_base_config
+  template: ue_simulator.test_gnb
+  feature_ids: [MVP-FUNC-MIMO-16-12]
+  request: zmq_mme
+  ue_sim:
+    config: &ssb_beams_ue_config [1cell.cfg, udp_multiue.cfg]
+    parameters: &ssb_beams_ue_params
+      nof_antennas_dl: 4
+      nof_antennas_ul: 1
+      nof_ue: 3
+      power_on_stagger_delay: 1
+      traffic_duration: 10
+      dl_bitrate: 1.0e+6
+      ul_bitrate: 1.0e+6
+      # The UE ignores PDCCH candidates below this threshold relative to the SSB power. The PDCCH of a UE goes on the
+      # port of its SSB only, so the threshold is disabled.
+      pdcch_decode_threshold: 0
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, ssb_ports.yml]
+    parameters:
+      nof_antennas_dl: 4
+      nof_antennas_ul: 1
+  core:
+    config: [baseline.cfg]
+  criteria:
+    <<: &ssb_beams_criteria
+      core.nof_pdu_session_establishment_accept_eq: 3
+      du.dl_bitrate_gt: 0
+      du.ul_bitrate_gt: 0
+      du.nof_ko_dl_le: 0
+      du.nof_ko_ul_le: 0
+      du.nof_reestablishments_request_eq: 0
+      du.nof_ues_at_stop_eq: 0
+      all.errors_le: 0
+      all.warnings_le: 0
+    # All the preambles arrived in the RACH occasions of SSB 0
+    du.prach_ssb_index_eq: 0
+
+# Verify random access, attach and traffic on SSB 1, with gNB port 1 swapped onto UE RX channel 0.
+ssb_1_on_ue_rx_0:
+  <<: *ssb_beams_base_config
+  ue_sim:
+    config: *ssb_beams_ue_config
+    parameters:
+      <<: *ssb_beams_ue_params
+      # gNB port 1 (SSB 1) on UE RX channel 0
+      rx_port_list: [1, 0, 2, 3]
+  criteria:
+    <<: *ssb_beams_criteria
+    du.prach_ssb_index_eq: 1

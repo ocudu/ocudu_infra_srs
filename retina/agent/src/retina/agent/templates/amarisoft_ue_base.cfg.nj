@@ -25,9 +25,10 @@ SPDX-License-Identifier: BSD-3-Clause-Open-MPI
   rf_driver: {
     {% if type == "zmq" %}
     name:       "ocudu",
+    {#- rx_port_list (optional) reorders the UE RX ports: UE RX channel i gets the DL of RF port rx_port_list[i] #}
     {%- for tx_rx in zmq_def %}
     tx_port{{loop.index-1}}:   "{{tx_rx[0]}}",
-    rx_port{{loop.index-1}}:   "{{tx_rx[1]}}",
+    rx_port{{loop.index-1}}:   "{{zmq_def[rx_port_list[loop.index0]][1] if rx_port_list else tx_rx[1]}}",
     {% endfor %}
     args:       "id=ue,base_srate={{sample_rate}}",
     dl_sample_bits: 16,

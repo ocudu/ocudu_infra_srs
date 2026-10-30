@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# One SSB per DL antenna port: SSB index i is sent only on port i. With "four_ports" every panel is a single port, so
+# the reference beam of panel p has weight 1 on port p and 0 on the others.
+
+cell_cfg:
+  tx_ant_topology: four_ports
+  ref_beams:
+    - ref_beam_id: 0
+      i_panel: 0
+    - ref_beam_id: 1
+      i_panel: 1
+    - ref_beam_id: 2
+      i_panel: 2
+  ssb:
+    beams:
+      - ssb_index: 0
+        ref_beam_id: 0
+      - ssb_index: 1
+        ref_beam_id: 1
+      - ssb_index: 2
+        ref_beam_id: 2

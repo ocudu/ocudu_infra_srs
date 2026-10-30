@@ -43,6 +43,9 @@ rx_gain: float = -1  # Default value in testbed
 rx_ant: str = ""
 freq_offset: int = 0
 time_adv_nsamples: int = 0
+# ZMQ only: optional UE RX port order, applied in amarisoft_ue_base.cfg.nj. UE RX channel i receives the DL of RF
+# port rx_port_list[i], e.g. [1, 0, 2, 3] swaps the first two. Empty keeps RX channel i on RF port i.
+rx_port_list: List[int] = []
 
 # Cell
 band: int = 78

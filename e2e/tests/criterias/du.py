@@ -709,3 +709,18 @@ class nof_differential_koffset_updates_ge(DuCriteria):
 
     def callback(self) -> int:
         return len(_differential_koffset_array(self._stub_array))
+
+
+class prach_ssb_index_eq(DuCriteria):
+    """SSB index of all the detected PRACH preambles (-1 if none or if they are on different SSBs)"""
+
+    operator_method = operator.eq
+
+    def callback(self) -> int:
+        ssb_idx_set = {
+            ssb_idx
+            for s in self._stub_array
+            for ssb_idx, nof_prach in enumerate(s.GetMetrics(Empty()).du.nof_prach_per_ssb_idx)
+            if nof_prach > 0
+        }
+        return ssb_idx_set.pop() if len(ssb_idx_set) == 1 else -1
