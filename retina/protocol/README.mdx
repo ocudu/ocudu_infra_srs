@@ -151,6 +151,7 @@ by the components that capture RLC, so it is absent unless a test enables that c
 | `nof_meas_gap_setups` | `uint32` ||RRCReconfiguration messages that set up a per-UE measurement gap|
 | `nof_meas_gap_releases` | `uint32` ||RRCReconfiguration messages that release the per-UE measurement gap|
 | `differential_koffset_array` | `uint32` |`repeated`|Differential Koffset MAC CE values signalled to a UE, in the order they were sent. A value repeating the one in force is left out, so each entry is a Koffset the cell derived afresh.|
+| `nof_prach_td_occasions` | `uint32` ||PRACH time-domain occasions of a slot answered by a RAR, told apart by the first symbol s_id of their RA-RNTI (TS 38.321, 5.1.3).|
 
 #### FiveGCDefinition
 

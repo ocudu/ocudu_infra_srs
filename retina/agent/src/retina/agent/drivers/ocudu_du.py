@@ -35,7 +35,7 @@ from retina.agent.features.json_metrics.cu_cp_metrics import CuCpMetricsAnalyzer
 from retina.agent.features.json_metrics.du_cell import DuCellAnalyzer
 from retina.agent.features.json_metrics.du_metrics import DuMetricsAnalyzer
 from retina.agent.features.pcap.analyzer import report_analysis_error, run_analyzers
-from retina.agent.features.pcap.mac import DifferentialKoffsetAnalyzer
+from retina.agent.features.pcap.mac import DifferentialKoffsetAnalyzer, PrachTdOccasionAnalyzer
 from retina.agent.features.pcap.rlc import DrbTrafficAnalyzer
 from retina.agent.features.pcap.rrc import (
     ConfiguredGrantAnalyzer,
@@ -76,6 +76,7 @@ _MAC_PCAP_ANALYZER_ARRAY = (
     ConfiguredGrantAnalyzer,
     CsRntiAnalyzer,
     DifferentialKoffsetAnalyzer,
+    PrachTdOccasionAnalyzer,
 )
 _RLC_PCAP_ANALYZER_ARRAY = (
     DrbTrafficAnalyzer,

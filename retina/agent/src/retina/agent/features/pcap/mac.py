@@ -5,7 +5,7 @@
 5G NR MAC-layer pcap analyzers.
 """
 
-from typing import List
+from typing import List, Set
 
 from retina.protocol.base_pb2 import DuMetrics, Metrics
 
@@ -44,3 +44,32 @@ class DifferentialKoffsetAnalyzer(PcapAnalyzer):
 
     def report(self) -> Metrics:
         return Metrics(du=DuMetrics(differential_koffset_array=self._koffset_array))
+
+
+class PrachTdOccasionAnalyzer(PcapAnalyzer):
+    """
+    Counts the PRACH time-domain occasions of a slot whose preambles were answered, in a MAC-NR capture.
+
+    A RAR is addressed to RA-RNTI = 1 + s_id + 14 * t_id + 14 * 80 * f_id + 14 * 80 * 8 * ul_carrier_id, with s_id
+    the first symbol of the PRACH occasion, as per TS 38.321, 5.1.3. Each time-domain occasion of a slot starts at
+    a different symbol, so the distinct s_id values of the RARs are the occasions in use.
+    tshark display filter: mac-nr.rnti-type == 2
+    """
+
+    def __init__(self) -> None:
+        self._start_symbols: Set[int] = set()
+
+    @property
+    def display_filter(self) -> str:
+        return "mac-nr.rnti-type == 2"
+
+    def process(self, packet) -> None:
+        try:
+            ra_rnti = int(packet["mac-nr"].rnti, 0)
+        except (AttributeError, KeyError, ValueError):
+            return
+        if ra_rnti > 0:
+            self._start_symbols.add((ra_rnti - 1) % 14)
+
+    def report(self) -> Metrics:
+        return Metrics(du=DuMetrics(nof_prach_td_occasions=len(self._start_symbols)))
