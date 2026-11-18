@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# Several PRACH time-domain occasions per PRACH slot. Index 81 (TS 38.211 Table 6.3.3.2-3) is format A1 with six
+# occasions in slots 9 and 19, the full UL slots of tdd_default.yml. With 1/8 SSB per RACH occasion, the single SSB
+# owns eight consecutive occasions and each UE picks one of them at random (TS 38.321 Section 5.1.2).
+# prach_multiple_td_occasions requests every occasion from the Open Fronthaul RU (split 7.2 only).
+
+{%- set prach_multiple_td_occasions = prach_multiple_td_occasions | default(false) %}
+
+cell_cfg:
+  prach:
+    prach_config_index: 81
+    nof_ssb_per_ro: "1/8"
+{%- if prach_multiple_td_occasions %}
+
+ru_ofh:
+  prach_multiple_td_occasions: true
+{%- endif %}

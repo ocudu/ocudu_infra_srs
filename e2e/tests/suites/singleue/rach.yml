@@ -35,3 +35,49 @@ two_step_rach:
     du.nof_ues_at_stop_eq: 0
     all.errors_le: 0
     all.warnings_le: 0
+
+# Several PRACH time-domain occasions per PRACH slot (format A1, six occasions in each PRACH slot). With 1/8 SSB per
+# RACH occasion, each UE picks one of eight occasions at random. Every first preamble has to be answered, so a UE
+# whose preamble lands in an occasion other than the first of the slot fails the test if that occasion is not handled.
+# All eight UEs land in the same occasion with a probability of about 3e-5.
+prach_td_occasions: &prach_td_occasions
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell.cfg, udp_multiue.cfg]
+    parameters: &prach_td_occasions_ue_params
+      nof_ue: 8
+      # Far enough apart that two preambles never contend.
+      power_on_stagger_delay: 1.0
+      traffic_duration: 2
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, prach_td_occasions.yml, mac_pcap.yml]
+  core:
+    config: [baseline.cfg]
+  criteria:
+    du.prach_configuration_index_eq: 81
+    # The UEs used more than the first occasion of the slot.
+    du.nof_prach_td_occasions_gt: 1
+    ue.nof_prach_sent_eq: 8
+    du.total_prach_preambles_eq: 8
+    core.nof_pdu_session_establishment_accept_eq: 8
+    du.nof_reestablishments_request_eq: 0
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+
+# Same test over Open Fronthaul: the DU requests every PRACH time-domain occasion from the RU, one Control-Plane
+# message per occasion.
+prach_td_occasions_s72:
+  <<: *prach_td_occasions
+  request: s72
+  ue_sim:
+    config: [1cell.cfg, udp_multiue.cfg]
+    parameters:
+      <<: *prach_td_occasions_ue_params
+      pdcch_decode_threshold: 0.0
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, prach_td_occasions.yml, mac_pcap.yml]
+    parameters:
+      prach_multiple_td_occasions: true

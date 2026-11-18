@@ -109,6 +109,18 @@ ntn:
     TESTBED: dynamic
     MARKERS: "(s72 or test_mode_ru) and not weekly"
 
+rach:
+  stage: singleue
+  extends: .performance_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^performance/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.rach."
+    TESTBED: dynamic
+    MARKERS: "(s72 or test_mode_ru) and not weekly"
+
 tcp_bi:
   stage: singleue
   extends: .performance_e2e

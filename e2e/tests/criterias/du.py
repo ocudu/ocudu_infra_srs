@@ -250,6 +250,15 @@ class two_step_prachs_detected_eq(DuCriteria):
         return sum(s.GetMetrics(Empty()).du.two_step_prachs_detected for s in self._stub_array)
 
 
+class nof_prach_td_occasions_gt(DuCriteria):
+    """PRACH TD Occasions Used"""
+
+    operator_method = operator.gt
+
+    def callback(self) -> int:
+        return max((s.GetMetrics(Empty()).du.nof_prach_td_occasions for s in self._stub_array), default=0)
+
+
 class transform_precoder_eq(DuCriteria):
     """Transform Precoder"""
 
