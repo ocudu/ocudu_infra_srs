@@ -53,7 +53,8 @@ downlink: &base_config
 # conditions.
 uplink:
   <<: *base_config
-  ue_sim: &uplink_ue
+  request: zmq_mme
+  ue_sim:
     config: [1cell_chsim.cfg, handover.cfg]
     parameters:
       dl_bitrate: 0
@@ -62,9 +63,15 @@ uplink:
       nof_antennas_ul: 2
       quit_time: 90
       speed: 30
-      max_distance: 1000
-      ref_signal_power: -16
-      ul_power_attenuation: -10
+      # The UE starts 50 m from the cell and moves away from it up to max_distance.
+      ue_position: [50, 0]
+      max_distance: 750
+      ref_signal_power: 0
+      ul_power_attenuation: 0
+      # Simulated DL noise (dBm/Hz). It sets the DL SINR reported in the CSI; the DL samples stay clean.
+      noise_spd: -154
+      # Noise added to the UL samples sent to the gNB, relative to digital full scale.
+      ul_noise_spd: -138.3
       pdcch_decode_threshold: 0
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, srs_periodic_wband.yml, olla.yml, du_perf.yml, schedtrace.yml]
@@ -83,7 +90,19 @@ uplink:
 # Same as uplink, with closed-loop power control
 uplink_power_control:
   <<: *base_config
-  ue_sim: *uplink_ue
+  ue_sim:
+    config: [1cell_chsim.cfg, handover.cfg]
+    parameters:
+      dl_bitrate: 0
+      ul_bitrate: 300.0e+6
+      nof_antennas_dl: 4
+      nof_antennas_ul: 2
+      quit_time: 90
+      speed: 30
+      max_distance: 1000
+      ref_signal_power: -16
+      ul_power_attenuation: -10
+      pdcch_decode_threshold: 0
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, srs_periodic_wband.yml, olla.yml, closed_loop_pc.yml, du_perf.yml, schedtrace.yml]
     parameters:
