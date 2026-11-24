@@ -24,8 +24,10 @@ uplink:
       # The UE starts 50 m from the cell and moves away from it up to max_distance.
       ue_position: [50, 0]
       max_distance: 750
-      ref_signal_power: 0
-      ul_power_attenuation: 0
+      # Same as the gNB ss-PBCH-BlockPower, so the UE path loss estimate matches the simulated path loss.
+      ref_signal_power: -16
+      # Raises the UL digital level, so the PUCCH samples are not rounded to zero.
+      ul_power_attenuation: 20
       # Simulated DL noise (dBm/Hz). 0 leaves it unset, so lteue uses its default of -174 dBm/Hz.
       noise_spd: 0
       # Noise added to the UL samples sent to the gNB, relative to digital full scale. 0 adds no noise.
