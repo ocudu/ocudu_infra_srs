@@ -841,7 +841,7 @@ class AmarisoftUeSimulator(UESimulatorDriver, AmarisoftUeBase):
 
     def _poll_stats(self, stop_event: Event) -> None:
         """
-        Read the stats periodically.
+        Read the stats and the UE states periodically.
 
         lteue quits on its own and closes the websocket.
         Stop then cannot read the final stats, so the last stats read before the quit gives the metrics.
@@ -852,10 +852,25 @@ class AmarisoftUeSimulator(UESimulatorDriver, AmarisoftUeBase):
                 return
             try:
                 self._get_stats(response_timeout=self.AMARISOFT_STATS_POLL_TIMEOUT)
+                self._save_ue_states(response_timeout=self.AMARISOFT_STATS_POLL_TIMEOUT)
             except TimeoutError:
-                logging.debug("No response to the stats request")
+                logging.debug("No response to the stats or ue_get request")
             except (ChildProcessError, OSError, websocket.WebSocketException):
                 return
+
+    def _save_ue_states(self, response_timeout: float) -> None:
+        """
+        Save the state of every simulated UE to the metrics file.
+
+        The ue_get response has the per-cell values that the stats lack, like the DL SNR and CQI and, with the channel
+        simulator, the simulated path loss and the UE position. It only goes to the metrics file, not to the reported
+        metrics.
+        """
+        if self._websocket is None:
+            raise ChildProcessError("Process has died")
+        ue_states = self._websocket.send_command_and_wait_response(response_timeout=response_timeout, message="ue_get")
+        with self._metrics_lock:
+            self._save_metrics_unlock(ue_states)
 
 
 class LocalAmarisoftUe(AmarisoftUe):  # pylint: disable=too-many-ancestors
