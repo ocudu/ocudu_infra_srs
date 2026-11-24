@@ -19,6 +19,8 @@ udp_dl: &base_config
       pdcch_decode_threshold: 0
       nof_antennas_dl: 4
       nof_antennas_ul: 1
+      nb_threads_dl: 8
+      nb_threads_ul: 2
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, olla.yml, du_perf.yml, schedtrace.yml]
     parameters:

@@ -18,6 +18,8 @@ baseline:
       pdcch_decode_threshold: 0.0
       log_level: warning
       direction: "rx"
+      nb_threads_dl: 8
+      nb_threads_ul: 2
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, du_perf.yml, drb_triggered_ul_grant_qos.yml, schedtrace.yml]
     parameters:
