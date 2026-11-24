@@ -31,7 +31,7 @@ uplink:
       # Simulated DL noise (dBm/Hz). 0 leaves it unset, so lteue uses its default of -174 dBm/Hz.
       noise_spd: 0
       # Noise added to the UL samples sent to the gNB, relative to digital full scale. 0 adds no noise.
-      ul_noise_spd: -157
+      ul_noise_spd: -151.5
       # No propagation delay: otherwise the UL timing error grows as the UE moves away and lowers the PUSCH SINR until
       # the next TA command.
       delay_sim: false
