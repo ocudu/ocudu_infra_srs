@@ -19,17 +19,17 @@ uplink:
       ul_bitrate: 300.0e+6
       nof_antennas_dl: 4
       nof_antennas_ul: 2
-      quit_time: 90
-      speed: 30
+      quit_time: 30
+      speed: 10
       # The UE starts 50 m from the cell and moves away from it up to max_distance.
       ue_position: [50, 0]
       max_distance: 750
       ref_signal_power: 0
       ul_power_attenuation: 0
-      # Simulated DL noise (dBm/Hz). It sets the DL SINR reported in the CSI; the DL samples stay clean.
-      noise_spd: -154
-      # Noise added to the UL samples sent to the gNB, relative to digital full scale.
-      ul_noise_spd: -138.3
+      # Simulated DL noise (dBm/Hz). 0 leaves it unset, so lteue uses its default of -174 dBm/Hz.
+      noise_spd: 0
+      # Noise added to the UL samples sent to the gNB, relative to digital full scale. 0 adds no noise.
+      ul_noise_spd: 0
       pdcch_decode_threshold: 0
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, srs_periodic_wband.yml, olla.yml, du_perf.yml, schedtrace.yml]
