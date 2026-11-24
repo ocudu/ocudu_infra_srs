@@ -21,8 +21,8 @@ uplink:
       nof_antennas_ul: 2
       quit_time: 30
       speed: 10
-      # The UE starts 50 m from the cell and moves away from it up to max_distance.
-      ue_position: [50, 0]
+      # The UE starts 40 m from the cell and moves away from it up to max_distance.
+      ue_position: [40, 0]
       max_distance: 750
       # Same as the gNB ss-PBCH-BlockPower, so the UE path loss estimate matches the simulated path loss.
       ref_signal_power: -16
@@ -31,7 +31,10 @@ uplink:
       # Simulated DL noise (dBm/Hz). 0 leaves it unset, so lteue uses its default of -174 dBm/Hz.
       noise_spd: 0
       # Noise added to the UL samples sent to the gNB, relative to digital full scale. 0 adds no noise.
-      ul_noise_spd: 0
+      ul_noise_spd: -174
+      # No propagation delay: otherwise the UL timing error grows as the UE moves away and lowers the PUSCH SINR until
+      # the next TA command.
+      delay_sim: false
       pdcch_decode_threshold: 0
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, srs_periodic_wband.yml, olla.yml, du_perf.yml, schedtrace.yml]
