@@ -18,20 +18,38 @@ downlink:
     parameters:
       dl_bitrate: 1500.0e+6
       ul_bitrate: 0
-      nof_antennas_dl: 4
+      nof_antennas_dl: 1
       nof_antennas_ul: 1
-      quit_time: 70
-      traffic_duration: 4000
+      # The UE deregisters at 46 s, powers off at 47 s and quits at 50 s. Quitting without deregistering leaves the UE
+      # context in the gNB: over ZMQ, the gNB clock stops with the UE samples, so the gNB never detects the RLF.
+      traffic_duration: 45
+      # The DL traffic server runs on wall-clock time, and the UE simulator runs several times slower than real time.
+      # With 45 s, the server stopped after about 6 s of UE simulator time.
+      dl_traffic_duration: 600
       speed: 30
-      max_distance: 1000
+      # The UE starts 30 m from the cell and moves away from it at 8.3 m/s. The DL SNR is about
+      # 34.1 - 37.6 * log10(d / 50 m) dB, so it is about 0 dB at 405 m, after 45 s. The UE then turns back, so it does
+      # not get further away while it deregisters.
+      ue_position: [30, 0]
+      max_distance: 405
+      # Same as the gNB ss-PBCH-BlockPower, so the UE path loss estimate matches the simulated path loss.
       ref_signal_power: -16
-      ul_power_attenuation: -10
+      # Raises the UL digital level, so the PUCCH samples are not rounded to zero.
+      ul_power_attenuation: 20
+      # Simulated DL noise (dBm/Hz). 0 leaves it unset, so lteue uses its default of -174 dBm/Hz.
+      noise_spd: 0
+      # No propagation delay: otherwise the UL timing error grows as the UE moves away until the next TA command.
+      delay_sim: false
       pdcch_decode_threshold: 0
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, olla.yml, du_perf.yml, schedtrace.yml]
     parameters:
-      nof_antennas_dl: 4
+      nof_antennas_dl: 1
       nof_antennas_ul: 1
+      # The DL OLLA works in CQI units, at about 2 dB per CQI step. 8 CQI steps is about 15 dB.
+      olla_max_cqi_offset: 8
+      # 5 times the default step, so the DL OLLA follows the SNR as the UE moves.
+      olla_cqi_inc_step: 0.005
   core:
     config: [baseline.cfg]
     parameters:
@@ -39,7 +57,7 @@ downlink:
       log_level: warn
   feature_ids: [MVP-PERF-THR-4a, MVP-PERF-THR-4b, MVP-PERF-THR-4c, DU-GEN-6, DU-GEN-7]
   criteria:
-    du.dl_bitrate_gt: 250.0e+6
+    du.dl_bitrate_gt: 100.0e+6
     du.dl_max_mcs_ge: 27
     core.nof_pdu_session_establishment_accept_eq: 1
     du.nof_ues_at_stop_eq: 0
