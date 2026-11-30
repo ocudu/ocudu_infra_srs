@@ -3,9 +3,9 @@
 
 cell_cfg:
   pusch:
-    enable_phr_bw_adaptation: true
+    enable_phr_bw_adaptation: false
     enable_cl_loop_pw_control: true
-    target_sinr: 25
+    target_sinr: 10
   pucch:
     enable_cl_loop_pw_control: true
     target_sinr_f0: 10
