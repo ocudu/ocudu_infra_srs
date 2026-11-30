@@ -34,6 +34,9 @@ downlink:
       nof_antennas_ul: 1
   core:
     config: [baseline.cfg]
+    parameters:
+      # At debug level, the core logs every GTP-U packet: about 2 GB for the DL traffic of this test.
+      log_level: warn
   feature_ids: [MVP-PERF-THR-4a, MVP-PERF-THR-4b, MVP-PERF-THR-4c, DU-GEN-6, DU-GEN-7]
   criteria:
     du.dl_bitrate_gt: 250.0e+6
