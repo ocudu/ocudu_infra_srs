@@ -186,7 +186,7 @@ class TransformPrecoderAnalyzer(PcapAnalyzer):
         self._enabled = True
 
     def report(self) -> Metrics:
-        return Metrics(du=DuMetrics(transform_precoder=self._enabled))
+        return Metrics(du=DuMetrics(transform_precoder=int(self._enabled)))
 
 
 class SrsFreqDomainAnalyzer(PcapAnalyzer):
