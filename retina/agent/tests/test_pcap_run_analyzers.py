@@ -5,6 +5,9 @@
 Unit tests for run_analyzers: frame matching and the dispatch of packets to analyzers.
 """
 
+import importlib
+import pkgutil
+import subprocess
 import tempfile
 import unittest
 from typing import Dict, List, Optional, Set
@@ -12,8 +15,15 @@ from unittest import mock
 
 from retina.protocol.base_pb2 import DuMetrics, Metrics
 
+import retina.agent.features.pcap as pcap_package
 from retina.agent.features.pcap import analyzer as analyzer_module
-from retina.agent.features.pcap.analyzer import _parse_frame_matches, PcapAnalyzer, run_analyzers
+from retina.agent.features.pcap.analyzer import (
+    _parse_frame_matches,
+    is_column_safe,
+    PcapAnalysisError,
+    PcapAnalyzer,
+    run_analyzers,
+)
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -30,9 +40,12 @@ class _FakeCapture:
 
     display_filter_array: List[str] = []
     frame_array: List[int] = []
+    error: Optional[Exception] = None
 
     def __init__(self, _pcap_file, display_filter="", **_kwargs):
         _FakeCapture.display_filter_array.append(display_filter)
+        if _FakeCapture.error is not None:
+            raise _FakeCapture.error
 
     def __enter__(self):
         return iter(_FakePacket(n) for n in _FakeCapture.frame_array)
@@ -44,27 +57,33 @@ class _FakeCapture:
 class _RecordingAnalyzer(PcapAnalyzer):
     """Records the frame numbers it receives."""
 
-    def __init__(self, display_filter: str):
+    def __init__(self, display_filter: str, failing_frame_set: Optional[Set[int]] = None):
         self._display_filter = display_filter
         self.frame_array: List[int] = []
+        self._failing_frame_set = failing_frame_set or set()
 
     @property
     def display_filter(self) -> str:
         return self._display_filter
 
     def process(self, packet) -> None:
+        if int(packet.number) in self._failing_frame_set:
+            raise ValueError("malformed packet")
         self.frame_array.append(int(packet.number))
 
     def report(self) -> Metrics:
         return Metrics(du=DuMetrics(nof_paging_messages=len(self.frame_array)))
 
 
-def _run(analyzer_array, frame_array, frame_filter_dict: Optional[Dict[int, Set[str]]]):
+def _run(analyzer_array, frame_array, frame_filter_dict: Optional[Dict[int, Set[str]]], error=None):
     _FakeCapture.display_filter_array = []
     _FakeCapture.frame_array = frame_array
-    with tempfile.NamedTemporaryFile(suffix=".pcap") as pcap, mock.patch.object(
-        analyzer_module.pyshark, "FileCapture", _FakeCapture
-    ), mock.patch.object(analyzer_module, "_match_frames", return_value=frame_filter_dict) as match_frames:
+    _FakeCapture.error = error
+    with (
+        tempfile.NamedTemporaryFile(suffix=".pcap") as pcap,
+        mock.patch.object(analyzer_module.pyshark, "FileCapture", _FakeCapture),
+        mock.patch.object(analyzer_module, "_match_frames", return_value=frame_filter_dict) as match_frames,
+    ):
         run_analyzers(pcap.name, analyzer_array)
     return match_frames
 
@@ -116,20 +135,70 @@ class TestRunAnalyzers(unittest.TestCase):
         self.assertEqual(paging.frame_array, [4])
         self.assertEqual(paging_too.frame_array, [4])
 
-    def test_falls_back_to_one_pass_per_filter(self):
+    def test_frame_missing_from_matches_raises(self):
         paging, sib = _RecordingAnalyzer("paging"), _RecordingAnalyzer("sib")
-        _run([paging, sib], [5], None)
-        self.assertEqual(_FakeCapture.display_filter_array, ["paging", "sib"])
-        self.assertEqual(paging.frame_array, [5])
-        self.assertEqual(sib.frame_array, [5])
+        with self.assertRaisesRegex(PcapAnalysisError, "Frame 2 .* matches no filter"):
+            _run([paging, sib], [1, 2], {1: {"paging"}})
+
+    def test_tshark_failure_raises(self):
+        paging = _RecordingAnalyzer("paging")
+        with self.assertRaisesRegex(PcapAnalysisError, "TShark failed .* filter paging"):
+            _run([paging], [1], None, error=RuntimeError("tshark crashed"))
+
+    def test_analyzer_failures_raise_after_the_pass(self):
+        paging, sib = _RecordingAnalyzer("paging", failing_frame_set={1, 3}), _RecordingAnalyzer("sib")
+        with (
+            self.assertRaisesRegex(PcapAnalysisError, "_RecordingAnalyzer on 2 packets"),
+            self.assertLogs(level="ERROR"),
+        ):
+            _run([paging, sib], [1, 2, 3], {1: {"paging"}, 2: {"sib"}, 3: {"paging", "sib"}})
+        # The failing packets don't stop the pass
+        self.assertEqual(paging.frame_array, [])
+        self.assertEqual(sib.frame_array, [2, 3])
 
 
 class TestMatchFrames(unittest.TestCase):
-    """Filters the custom column syntax can't carry fall back to one pass per filter."""
+    """Matching frames to filters fails loudly."""
 
-    def test_unsupported_filter_characters(self):
-        self.assertIsNone(analyzer_module._match_frames("x.pcap", ('ngap.name == "x"',), ""))
-        self.assertIsNone(analyzer_module._match_frames("x.pcap", ("eth.addr == 00:11:22:33:44:55",), ""))
+    def test_unsupported_filter_characters_raise(self):
+        for display_filter in ('ngap.name == "x"', "eth.addr == 00:11:22:33:44:55"):
+            with self.assertRaises(PcapAnalysisError):
+                analyzer_module._match_frames("x.pcap", (display_filter,), "")
+
+    def test_tshark_error_raises(self):
+        error = subprocess.CalledProcessError(2, "tshark", stderr="invalid filter")
+        with mock.patch.object(analyzer_module.subprocess, "run", side_effect=error):
+            with self.assertRaisesRegex(PcapAnalysisError, "invalid filter"):
+                analyzer_module._match_frames("x.pcap", ("paging",), "")
+
+    def test_unexpected_output_raises(self):
+        result = subprocess.CompletedProcess("tshark", 0, stdout="not-a-frame\t✓\n")
+        with mock.patch.object(analyzer_module.subprocess, "run", return_value=result):
+            with self.assertRaises(PcapAnalysisError):
+                analyzer_module._match_frames("x.pcap", ("paging",), "")
+
+
+def _all_analyzer_classes() -> List[type]:
+    for module_info in pkgutil.iter_modules(pcap_package.__path__):
+        importlib.import_module(f"{pcap_package.__name__}.{module_info.name}")
+    pending, class_array = list(PcapAnalyzer.__subclasses__()), []
+    while pending:
+        cls = pending.pop()
+        pending += cls.__subclasses__()
+        if not getattr(cls, "__abstractmethods__", None) and cls.__module__.startswith(pcap_package.__name__):
+            class_array.append(cls)
+    return class_array
+
+
+class TestAnalyzerFilters(unittest.TestCase):
+    """Every analyzer's display filter can be matched in the single tshark pass."""
+
+    def test_filters_are_column_safe(self):
+        class_array = _all_analyzer_classes()
+        self.assertGreater(len(class_array), 30)
+        for cls in class_array:
+            with self.subTest(analyzer=cls.__name__):
+                self.assertTrue(is_column_safe(cls().display_filter), cls().display_filter)
 
 
 if __name__ == "__main__":
