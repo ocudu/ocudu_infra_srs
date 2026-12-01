@@ -34,7 +34,7 @@ from retina.agent.features.gnb_report import transform_metrics
 from retina.agent.features.json_metrics.cu_cp_metrics import CuCpMetricsAnalyzer
 from retina.agent.features.json_metrics.du_cell import DuCellAnalyzer
 from retina.agent.features.json_metrics.du_metrics import DuMetricsAnalyzer
-from retina.agent.features.pcap.analyzer import run_analyzers
+from retina.agent.features.pcap.analyzer import report_analysis_error, run_analyzers
 from retina.agent.features.pcap.mac import DifferentialKoffsetAnalyzer
 from retina.agent.features.pcap.rlc import DrbTrafficAnalyzer
 from retina.agent.features.pcap.rrc import (
@@ -373,6 +373,8 @@ class OcuduDu(DUDriver, BaseDriverSutHandler):
         """
         if not self._metrics_parsing_done:
             rlc_pcap_filename, mac_pcap_filename, f1ap_pcap_filename = args
+            # Before parsing: a failed parsing isn't retried by a later Stop
+            self._metrics_parsing_done = True
             for ws_analyzer in self._ws_analyzers:
                 self._metrics.MergeFrom(ws_analyzer.report())
             if Path(mac_pcap_filename).exists():
@@ -398,7 +400,6 @@ class OcuduDu(DUDriver, BaseDriverSutHandler):
                         tuple(analyzer_cls() for analyzer_cls in _F1AP_PCAP_ANALYZER_ARRAY),
                     )
                 )
-            self._metrics_parsing_done = True
 
     def stop_sut(self, stop_timeout: int = 0) -> StopInfo:
         stop_info = super().stop_sut(stop_timeout)
@@ -409,7 +410,7 @@ class OcuduDu(DUDriver, BaseDriverSutHandler):
     def Stop(self, request: UInt32Value, context: Optional[grpc.ServicerContext]) -> StopResponse:
         pcap_args = self.get_metrics_parsing_arguments()
         response = super().Stop(request, context)
-        self.extract_metrics(*pcap_args)
+        report_analysis_error(response, lambda: self.extract_metrics(*pcap_args))
         transform_metrics(self._metrics_json_path)
         return response
 

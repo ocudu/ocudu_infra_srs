@@ -23,7 +23,7 @@ from retina.agent.drivers.ocudu_du import (
     OCUDU_WERROR_FOOTER,
 )
 from retina.agent.features.executor import LocalExecutor
-from retina.agent.features.pcap.analyzer import run_analyzers
+from retina.agent.features.pcap.analyzer import report_analysis_error, run_analyzers
 from retina.agent.features.pcap.e1ap import (
     Fiveqi1DrbAnalyzer,
     Fiveqi2DrbAnalyzer,
@@ -218,6 +218,8 @@ class OcuduCuCp(CUCPDriver, BaseDriverSutHandler):
         """
         if not self._metrics_parsing_done:
             ngap_pcap_filename, xnap_pcap_filename, e1ap_pcap_filename = args
+            # Before parsing: a failed parsing isn't retried by a later Stop
+            self._metrics_parsing_done = True
             if Path(ngap_pcap_filename).exists():
                 self._metrics.MergeFrom(
                     run_analyzers(
@@ -241,12 +243,11 @@ class OcuduCuCp(CUCPDriver, BaseDriverSutHandler):
                         tuple(analyzer_cls() for analyzer_cls in _E1AP_PCAP_ANALYZER_ARRAY),
                     )
                 )
-            self._metrics_parsing_done = True
 
     def Stop(self, request: UInt32Value, context: Optional[grpc.ServicerContext]):
         pcap_args = self.get_metrics_parsing_arguments()
         response = super().Stop(request, context)
-        self.extract_metrics(*pcap_args)
+        report_analysis_error(response, lambda: self.extract_metrics(*pcap_args))
         return response
 
     def GetMetrics(self, request: Empty, context: grpc.ServicerContext) -> Metrics:

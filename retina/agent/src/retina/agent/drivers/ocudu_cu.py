@@ -23,6 +23,7 @@ from retina.agent.drivers.ocudu_du import (
     OCUDU_WERROR_FOOTER,
 )
 from retina.agent.features.executor import LocalExecutor
+from retina.agent.features.pcap.analyzer import report_analysis_error
 from retina.agent.features.sut_handler import BaseDriverSutHandler
 from retina.agent.features.utils import get_module_variables
 from retina.agent.parameters import gnb_defaults, template_defaults, testbed_defaults
@@ -155,7 +156,7 @@ class OcuduCu(CUDriver, BaseDriverSutHandler):
     def Stop(self, request: UInt32Value, context: Optional[grpc.ServicerContext]) -> StopResponse:
         pcap_args = self._cu_cp.get_metrics_parsing_arguments()
         response = super().Stop(request, context)
-        self._cu_cp.extract_metrics(*pcap_args)
+        report_analysis_error(response, lambda: self._cu_cp.extract_metrics(*pcap_args))
         return response
 
     def GetMetrics(self, request: Empty, context: grpc.ServicerContext) -> Metrics:

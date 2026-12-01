@@ -29,6 +29,7 @@ from retina.agent.drivers.ocudu_du import (
 )
 from retina.agent.features.executor import LocalExecutor, SshExecutor
 from retina.agent.features.gnb_report import transform_metrics
+from retina.agent.features.pcap.analyzer import report_analysis_error
 from retina.agent.features.sut_handler import BaseDriverSutHandler, StopInfo
 from retina.agent.features.utils import get_module_variables
 from retina.agent.parameters import gnb_defaults, template_defaults, testbed_defaults
@@ -209,8 +210,8 @@ class OcuduGnb(GNBDriver, BaseDriverSutHandler):
         du_pcap_args = self._du.get_metrics_parsing_arguments()
         cu_pcap_args = self._cu.get_metrics_parsing_arguments()
         response = super().Stop(request, context)
-        self._du.extract_metrics(*du_pcap_args)
-        self._cu.extract_metrics(*cu_pcap_args)
+        report_analysis_error(response, lambda: self._du.extract_metrics(*du_pcap_args))
+        report_analysis_error(response, lambda: self._cu.extract_metrics(*cu_pcap_args))
         transform_metrics(self._metrics_json_path)
         return response
 

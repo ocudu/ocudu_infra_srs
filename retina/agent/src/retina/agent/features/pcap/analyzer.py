@@ -16,7 +16,7 @@ from typing import Callable, Dict, List, Sequence, Set, Tuple
 
 import pyshark
 from google.protobuf.text_format import MessageToString
-from retina.protocol.base_pb2 import Metrics
+from retina.protocol.base_pb2 import Metrics, StopResponse
 
 
 class PcapAnalyzer(ABC):
@@ -52,6 +52,16 @@ class PcapAnalyzer(ABC):
 
 class PcapAnalysisError(RuntimeError):
     """The pcap analysis failed, so its metrics can't be trusted."""
+
+
+def report_analysis_error(response: StopResponse, extract_metrics: Callable[[], None]) -> None:
+    """Run *extract_metrics*. A PcapAnalysisError becomes an error of the Stop *response*, so the test fails with it."""
+    try:
+        extract_metrics()
+    except PcapAnalysisError as err:
+        logging.error("[Pcap Parsing] %s", err)
+        response.error_count += 1
+        response.error_msg = response.error_msg or f"Pcap analysis failed: {err}"
 
 
 # Custom column syntax: '"title","%Cus:expression"'
@@ -103,7 +113,7 @@ def _match_frames(pcap_file: str, display_filter_array: Sequence[str], tshark_pa
         return _parse_frame_matches(output, display_filter_array)
     except subprocess.CalledProcessError as err:
         raise PcapAnalysisError(f"TShark failed matching frames in {pcap_file}: {err.stderr.strip()}") from err
-    except (OSError, ValueError) as err:
+    except (OSError, ValueError, pyshark.tshark.tshark.TSharkNotFoundException) as err:
         raise PcapAnalysisError(f"Can't match frames to filters in {pcap_file}: {err}") from err
 
 

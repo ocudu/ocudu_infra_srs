@@ -13,15 +13,19 @@ import unittest
 from typing import Dict, List, Optional, Set
 from unittest import mock
 
-from retina.protocol.base_pb2 import DuMetrics, Metrics
+from google.protobuf.wrappers_pb2 import UInt32Value
+from retina.protocol.base_pb2 import DuMetrics, Metrics, StopResponse
 
 import retina.agent.features.pcap as pcap_package
+from retina.agent.drivers import ocudu_gnb
+from retina.agent.drivers.ocudu_gnb import OcuduGnb
 from retina.agent.features.pcap import analyzer as analyzer_module
 from retina.agent.features.pcap.analyzer import (
     _parse_frame_matches,
     is_column_safe,
     PcapAnalysisError,
     PcapAnalyzer,
+    report_analysis_error,
     run_analyzers,
 )
 
@@ -160,6 +164,17 @@ class TestRunAnalyzers(unittest.TestCase):
 class TestMatchFrames(unittest.TestCase):
     """Matching frames to filters fails loudly."""
 
+    def setUp(self) -> None:
+        patcher = mock.patch.object(analyzer_module.pyshark.tshark.tshark, "get_process_path", return_value="tshark")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_tshark_not_found_raises(self):
+        error = analyzer_module.pyshark.tshark.tshark.TSharkNotFoundException("TShark not found")
+        with mock.patch.object(analyzer_module.pyshark.tshark.tshark, "get_process_path", side_effect=error):
+            with self.assertRaisesRegex(PcapAnalysisError, "TShark not found"):
+                analyzer_module._match_frames("x.pcap", ("paging",), "")
+
     def test_unsupported_filter_characters_raise(self):
         for display_filter in ('ngap.name == "x"', "eth.addr == 00:11:22:33:44:55"):
             with self.assertRaises(PcapAnalysisError):
@@ -199,6 +214,66 @@ class TestAnalyzerFilters(unittest.TestCase):
         for cls in class_array:
             with self.subTest(analyzer=cls.__name__):
                 self.assertTrue(is_column_safe(cls().display_filter), cls().display_filter)
+
+
+def _fail():
+    raise PcapAnalysisError("tshark crashed")
+
+
+class TestReportAnalysisError(unittest.TestCase):
+    """A failed pcap analysis becomes an error of the Stop response."""
+
+    def test_error_is_counted_and_described(self):
+        response = StopResponse()
+        with self.assertLogs(level="ERROR"):
+            report_analysis_error(response, _fail)
+        self.assertEqual(response.error_count, 1)
+        self.assertEqual(response.error_msg, "Pcap analysis failed: tshark crashed")
+
+    def test_first_error_message_is_kept(self):
+        response = StopResponse(error_count=2, error_msg="Assertion failed")
+        with self.assertLogs(level="ERROR"):
+            report_analysis_error(response, _fail)
+        self.assertEqual(response.error_count, 3)
+        self.assertEqual(response.error_msg, "Assertion failed")
+
+    def test_success_leaves_the_response_unchanged(self):
+        response = StopResponse()
+        report_analysis_error(response, lambda: None)
+        self.assertEqual(response, StopResponse())
+
+    def test_other_exceptions_propagate(self):
+        def fail_otherwise():
+            raise KeyError("bug")
+
+        with self.assertRaises(KeyError):
+            report_analysis_error(StopResponse(), fail_otherwise)
+
+
+class TestGnbStop(unittest.TestCase):
+    """A DU analysis failure fails the gNB Stop, and the CU analysis and metrics transform still run."""
+
+    def test_du_failure_is_reported_and_the_rest_still_runs(self):
+        gnb = object.__new__(OcuduGnb)
+        # pylint: disable=protected-access
+        gnb._du = mock.Mock(
+            **{
+                "get_metrics_parsing_arguments.return_value": (),
+                "extract_metrics.side_effect": PcapAnalysisError("mac.pcap: tshark crashed"),
+            }
+        )
+        gnb._cu = mock.Mock(**{"get_metrics_parsing_arguments.return_value": ()})
+        gnb._metrics_json_path = "metrics.json"
+        with (
+            mock.patch.object(ocudu_gnb.BaseDriverSutHandler, "Stop", return_value=StopResponse()),
+            mock.patch.object(ocudu_gnb, "transform_metrics") as transform_metrics,
+            self.assertLogs(level="ERROR"),
+        ):
+            response = gnb.Stop(UInt32Value(value=0), None)
+        self.assertEqual(response.error_count, 1)
+        self.assertIn("mac.pcap: tshark crashed", response.error_msg)
+        gnb._cu.extract_metrics.assert_called_once()
+        transform_metrics.assert_called_once_with("metrics.json")
 
 
 if __name__ == "__main__":
