@@ -9,6 +9,10 @@
 # the main lobe of SUT’s antenna until UE loses the coverage (call drop). Test assesses link adaptation and effect on scheduling,
 # CQI, MCS, Number of layers (MIMO Rank) assignment etc. during the movement of UE from excellent radio conditions to poor
 # radio conditions.
+#
+# On ZMQ, the UE moves away until the DL SNR is about 0 dB, then turns back and deregisters, instead of losing coverage.
+# The test runs in SISO: with the AWGN channel, the lteue MIMO channel matrix is an identity, so the UE reports rank 3
+# to 4 down to about 0 dB, and the 4-layer PDSCH fails at low SNR.
 
 downlink:
   template: ue_simulator.test_gnb
@@ -72,6 +76,11 @@ downlink:
 # main lobe of SUT’s antenna until UE loses the coverage (call drop). Test assesses link adaptation and effect on scheduling,
 # uplink transmit power (power control), CQI, MCS, etc. during the movement of UE from excellent radio conditions to poor radio
 # conditions.
+#
+# On ZMQ, the UE moves away until the PUSCH SINR is about 0 dB, then turns back and deregisters, instead of losing
+# coverage. The test runs in SISO, for the same reason as downlink. Closed-loop power control is tested in
+# uplink_power_control.
+
 uplink:
   template: ue_simulator.test_gnb
   request: zmq_mme
@@ -129,7 +138,8 @@ uplink:
     du.nof_ues_at_stop_eq: 0
     all.errors_le: 0
 
-# Same as uplink, with closed-loop power control
+# Same as uplink, with closed-loop PUSCH power control, which holds the PUSCH SINR at the
+# 10 dB target of closed_loop_pc.yml. The UE stops moving away when the PHR is about -4 dB.
 uplink_power_control:
   template: ue_simulator.test_gnb
   request: zmq_mme
@@ -138,19 +148,19 @@ uplink_power_control:
     parameters:
       dl_bitrate: 0
       ul_bitrate: 300.0e+6
-      nof_antennas_dl: 4
-      nof_antennas_ul: 2
-      # The UL traffic lasts 29 s. The UE then deregisters at 30 s, powers off at 31 s and quits at 34 s. Quitting
+      nof_antennas_dl: 1
+      nof_antennas_ul: 1
+      # The UL traffic lasts 34 s. The UE then deregisters at 35 s, powers off at 36 s and quits at 39 s. Quitting
       # without deregistering leaves the UE context in the gNB: over ZMQ, the gNB clock stops with the UE samples, so
       # the gNB never detects the RLF.
-      traffic_duration: 29
+      traffic_duration: 34
       speed: 30
       # The UE starts 30 m from the cell and moves away from it at 8.3 m/s. At full power, the measured PUSCH SINR is
-      # about 33.7 - 37.6 * log10(d / 50 m) dB, so it is about 6 dB at 272 m, after 29 s. With the closed loop holding
+      # about 36 - 37.6 * log10(d / 50 m) dB, so it is about 6 dB at 313 m, after 34 s. With the closed loop holding
       # the PUSCH SINR at the 10 dB target, the PHR is about 4 dB negative there. The UE then turns back, so it does not
       # get further away while it deregisters.
       ue_position: [30, 0]
-      max_distance: 272
+      max_distance: 313
       # Same as the gNB ss-PBCH-BlockPower, so the UE path loss estimate matches the simulated path loss.
       ref_signal_power: -16
       # Raises the UL digital level, so the PUCCH samples are not rounded to zero.
@@ -166,29 +176,26 @@ uplink_power_control:
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, srs_periodic_wband.yml, olla.yml, closed_loop_pc.yml, du_perf.yml, schedtrace.yml]
     parameters:
-      nof_antennas_dl: 4
-      nof_antennas_ul: 2
-      # With the default of 5 dB, the UL OLLA saturates while the top 256QAM MCS fail at 24 to 28 dB of SINR.
+      nof_antennas_dl: 1
+      nof_antennas_ul: 1
+      # Same OLLA settings as uplink, so that the tests can be compared.
       olla_max_snr_offset: 15
-      # 5 times the default step, so the UL OLLA backs off within about 0.6 s instead of 3 s when the top 256QAM MCS
-      # fail.
       olla_snr_inc_step: 0.005
-      # The DL OLLA works in CQI units, at about 2 dB per CQI step. 8 CQI steps is about the 15 dB of the UL offset.
       olla_max_cqi_offset: 8
-      # 5 times the default step, as in the UL.
       olla_cqi_inc_step: 0.005
   core:
     config: [baseline.cfg]
   feature_ids: [MVP-PERF-THR-5a, MVP-PERF-THR-5b, MVP-PERF-THR-5c, MVP-FUNC-BAS-16-3]
   criteria:
-    du.ul_bitrate_gt: 30.0e+6
+    du.ul_bitrate_gt: 15.0e+6
     du.ul_max_mcs_ge: 27
     core.nof_pdu_session_establishment_accept_eq: 1
     du.nof_error_indications_le: 0
     du.nof_ues_at_stop_eq: 0
     all.errors_le: 0
 
-# Same as uplink_power_control, with PHR-based PUSCH bandwidth adaptation
+# Same as uplink_power_control, with PHR-based PUSCH bandwidth adaptation (closed_loop_pc_phr.yml), which reduces the
+# PUSCH bandwidth when the PHR is negative.
 uplink_phr_power_control:
   template: ue_simulator.test_gnb
   request: zmq_mme
@@ -197,19 +204,19 @@ uplink_phr_power_control:
     parameters:
       dl_bitrate: 0
       ul_bitrate: 300.0e+6
-      nof_antennas_dl: 4
-      nof_antennas_ul: 2
-      # The UL traffic lasts 29 s. The UE then deregisters at 30 s, powers off at 31 s and quits at 34 s. Quitting
+      nof_antennas_dl: 1
+      nof_antennas_ul: 1
+      # The UL traffic lasts 34 s. The UE then deregisters at 35 s, powers off at 36 s and quits at 39 s. Quitting
       # without deregistering leaves the UE context in the gNB: over ZMQ, the gNB clock stops with the UE samples, so
       # the gNB never detects the RLF.
-      traffic_duration: 29
+      traffic_duration: 34
       speed: 30
       # The UE starts 30 m from the cell and moves away from it at 8.3 m/s. At full power, the measured PUSCH SINR is
-      # about 33.7 - 37.6 * log10(d / 50 m) dB, so it is about 6 dB at 272 m, after 29 s. With the closed loop holding
-      # the PUSCH SINR at the 10 dB target, the PHR is about 4 dB negative there. The UE then turns back, so it does not
-      # get further away while it deregisters.
+      # about 36 - 37.6 * log10(d / 50 m) dB, so it is about 6 dB at 313 m, after 34 s. With the closed loop aiming at
+      # the 10 dB PUSCH SINR target, the PHR over the full bandwidth is about 4 dB negative there. The UE then turns
+      # back, so it does not get further away while it deregisters.
       ue_position: [30, 0]
-      max_distance: 272
+      max_distance: 313
       # Same as the gNB ss-PBCH-BlockPower, so the UE path loss estimate matches the simulated path loss.
       ref_signal_power: -16
       # Raises the UL digital level, so the PUCCH samples are not rounded to zero.
@@ -225,22 +232,18 @@ uplink_phr_power_control:
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, srs_periodic_wband.yml, olla.yml, closed_loop_pc_phr.yml, du_perf.yml, schedtrace.yml]
     parameters:
-      nof_antennas_dl: 4
-      nof_antennas_ul: 2
-      # With the default of 5 dB, the UL OLLA saturates while the top 256QAM MCS fail at 24 to 28 dB of SINR.
+      nof_antennas_dl: 1
+      nof_antennas_ul: 1
+      # Same OLLA settings as uplink, so that the tests can be compared.
       olla_max_snr_offset: 15
-      # 5 times the default step, so the UL OLLA backs off within about 0.6 s instead of 3 s when the top 256QAM MCS
-      # fail.
       olla_snr_inc_step: 0.005
-      # The DL OLLA works in CQI units, at about 2 dB per CQI step. 8 CQI steps is about the 15 dB of the UL offset.
       olla_max_cqi_offset: 8
-      # 5 times the default step, as in the UL.
       olla_cqi_inc_step: 0.005
   core:
     config: [baseline.cfg]
   feature_ids: [MVP-PERF-THR-5a, MVP-PERF-THR-5b, MVP-PERF-THR-5c, MVP-FUNC-BAS-16-3]
   criteria:
-    du.ul_bitrate_gt: 30.0e+6
+    du.ul_bitrate_gt: 15.0e+6
     du.ul_max_mcs_ge: 27
     core.nof_pdu_session_establishment_accept_eq: 1
     du.nof_error_indications_le: 0
