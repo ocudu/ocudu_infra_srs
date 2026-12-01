@@ -8,10 +8,11 @@ Pcap analysis logic.
 import argparse
 import importlib
 import logging
+import subprocess
 import sys
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Dict, List, Sequence, Tuple
+from typing import Callable, Dict, List, Sequence, Set, Tuple
 
 import pyshark
 from google.protobuf.text_format import MessageToString
@@ -49,13 +50,111 @@ class PcapAnalyzer(ABC):
         """Called once when the capture ends. Return the analysis result."""
 
 
+class PcapAnalysisError(RuntimeError):
+    """The pcap analysis failed, so its metrics can't be trusted."""
+
+
+# Custom column syntax: '"title","%Cus:expression"'
+_COLUMN_UNSAFE_CHARACTERS = ('"', ":")
+
+
+def is_column_safe(display_filter: str) -> bool:
+    """True if *display_filter* fits in a tshark custom column, as frame matching needs."""
+    return not any(c in display_filter for c in _COLUMN_UNSAFE_CHARACTERS)
+
+
+def _parse_frame_matches(output: str, display_filter_array: Sequence[str]) -> Dict[int, Set[str]]:
+    """Parse `tshark -T tabs` output (frame number, then one column per filter, non-empty when it matches)."""
+    frame_filter_dict: Dict[int, Set[str]] = {}
+    for line in output.splitlines():
+        column_array = line.split("\t")
+        frame_filter_dict[int(column_array[0])] = {
+            display_filter for display_filter, column in zip(display_filter_array, column_array[1:]) if column.strip()
+        }
+    return frame_filter_dict
+
+
+def _match_frames(pcap_file: str, display_filter_array: Sequence[str], tshark_param: str) -> Dict[int, Set[str]]:
+    """Frame number -> display filters it matches, from a single tshark pass. Frames matching none are left out."""
+    unsafe_filter_array = [f for f in display_filter_array if not is_column_safe(f)]
+    if unsafe_filter_array:
+        raise PcapAnalysisError(f"Filters can't contain {_COLUMN_UNSAFE_CHARACTERS}: {unsafe_filter_array}")
+    column_format = ",".join(
+        ['"frame","%m"'] + [f'"f{i}","%Cus:({f}) && frame"' for i, f in enumerate(display_filter_array)]
+    )
+    try:
+        output = subprocess.run(
+            [
+                pyshark.tshark.tshark.get_process_path(),
+                "-r",
+                pcap_file,
+                *tshark_param.split(),
+                "-Y",
+                " || ".join(f"({f})" for f in display_filter_array),
+                "-o",
+                f"gui.column.format:{column_format}",
+                "-T",
+                "tabs",
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        return _parse_frame_matches(output, display_filter_array)
+    except subprocess.CalledProcessError as err:
+        raise PcapAnalysisError(f"TShark failed matching frames in {pcap_file}: {err.stderr.strip()}") from err
+    except (OSError, ValueError) as err:
+        raise PcapAnalysisError(f"Can't match frames to filters in {pcap_file}: {err}") from err
+
+
+def _run_pass(
+    pcap_file: str,
+    display_filter: str,
+    tshark_param: str,
+    get_analyzers: Callable[[object], Sequence[PcapAnalyzer]],
+) -> None:
+    """
+    One tshark pass over *pcap_file*: each packet goes to the analyzers *get_analyzers* returns for it.
+    An analyzer failing on a packet doesn't stop the pass, the failures are raised at its end.
+    """
+    failure_dict: Dict[str, int] = {}
+    try:
+        with pyshark.FileCapture(
+            pcap_file,
+            keep_packets=False,
+            display_filter=display_filter,
+            custom_parameters=tshark_param.split() if tshark_param else [],
+        ) as capture:
+            for packet in capture:
+                for analyzer in get_analyzers(packet):
+                    try:
+                        analyzer.process(packet)
+                    except Exception:  # pylint: disable=broad-except
+                        name = type(analyzer).__name__
+                        if name not in failure_dict:
+                            logging.exception("Error in %s while processing packet %s", name, packet.number)
+                        failure_dict[name] = failure_dict.get(name, 0) + 1
+    except PcapAnalysisError:
+        raise
+    except Exception as err:
+        raise PcapAnalysisError(f"TShark failed on {pcap_file} for filter {display_filter}: {err}") from err
+    if failure_dict:
+        raise PcapAnalysisError(
+            f"Analyzers failed processing packets of {pcap_file}: "
+            + ", ".join(f"{name} on {count} packets" for name, count in failure_dict.items())
+        )
+
+
 def run_analyzers(pcap_file: str, analyzers: Sequence[PcapAnalyzer], tshark_param: str = "") -> Metrics:
     """
-    Runs all analyzers against *pcap_file*.  Analyzers that share the same
-    display_filter are batched into a single tshark process.  *tshark_param* is
-    passed verbatim to every tshark invocation (e.g. "--enable-heuristic rlc_nr_udp").
+    Runs all analyzers against *pcap_file*.  *tshark_param* is passed verbatim
+    to every tshark invocation (e.g. "--enable-heuristic rlc_nr_udp").
 
-    Calls `report()` on every analyzer when the loop ends, regardless of reason.
+    With several display filters, a first tshark pass finds the filters each frame
+    matches, and a single pyshark pass gives each packet to the analyzers of those filters.
+    Every pass decodes the whole capture, so this costs two passes instead of one per filter.
+
+    Raises PcapAnalysisError if tshark or an analyzer fails, so no partial metrics are reported.
     """
 
     if Path(pcap_file).exists():
@@ -67,22 +166,25 @@ def run_analyzers(pcap_file: str, analyzers: Sequence[PcapAnalyzer], tshark_para
                 analyzers_grouped[a.display_filter] = []
             analyzers_grouped[a.display_filter].append(a)
 
-        for display_filter, analyzers_with_same_filter in analyzers_grouped.items():
-            try:
-                with pyshark.FileCapture(
-                    pcap_file,
-                    keep_packets=False,
-                    display_filter=display_filter,
-                    custom_parameters=tshark_param.split() if tshark_param else [],
-                ) as capture:
-                    for packet in capture:
-                        for analyzer in analyzers_with_same_filter:
-                            try:
-                                analyzer.process(packet)
-                            except Exception:  # pylint: disable=broad-except
-                                logging.exception("Error in %s while processing packet", type(analyzer).__name__)
-            except Exception as err:  # pylint: disable=broad-except
-                logging.warning("[Pcap Parsing] TShark failed on %s for filter %s: %s", pcap_file, display_filter, err)
+        if len(analyzers_grouped) == 1:
+            display_filter, analyzers_with_same_filter = next(iter(analyzers_grouped.items()))
+            _run_pass(pcap_file, display_filter, tshark_param, lambda _packet: analyzers_with_same_filter)
+        elif analyzers_grouped:
+            # Empty filter: every packet, no need to match frames
+            all_packet_analyzers = analyzers_grouped.get("", [])
+            filter_array = tuple(f for f in analyzers_grouped if f)
+            frame_filter_dict = _match_frames(pcap_file, filter_array, tshark_param)
+
+            def get_analyzers(packet) -> List[PcapAnalyzer]:
+                matched_filter_set = frame_filter_dict.get(int(packet.number))
+                if matched_filter_set is None:
+                    if all_packet_analyzers:
+                        return all_packet_analyzers
+                    raise PcapAnalysisError(f"Frame {packet.number} of {pcap_file} matches no filter")
+                return all_packet_analyzers + [a for f in matched_filter_set for a in analyzers_grouped[f]]
+
+            union_filter = "" if all_packet_analyzers else " || ".join(f"({f})" for f in filter_array)
+            _run_pass(pcap_file, union_filter, tshark_param, get_analyzers)
 
     else:
         logging.warning("[Pcap Parsing] file not found: %s", pcap_file)
