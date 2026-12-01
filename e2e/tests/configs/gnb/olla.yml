@@ -1,20 +1,25 @@
 # SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
 # SPDX-License-Identifier: BSD-3-Clause-Open-MPI
 
+{%- set olla_snr_inc_step = olla_snr_inc_step | default(none) %}
+{%- set olla_max_snr_offset = olla_max_snr_offset | default(none) %}
+{%- set olla_cqi_inc_step = olla_cqi_inc_step | default(none) %}
+{%- set olla_max_cqi_offset = olla_max_cqi_offset | default(none) %}
+
 cell_cfg:
   pusch:
     olla_target_bler: 0.1
-{%- if olla_snr_inc_step is defined %}
+{%- if olla_snr_inc_step is not none %}
     olla_snr_inc_step: {{olla_snr_inc_step}}
 {%- endif %}
-{%- if olla_max_snr_offset is defined %}
+{%- if olla_max_snr_offset is not none %}
     olla_max_snr_offset: {{olla_max_snr_offset}}
 {%- endif %}
   pdsch:
     olla_target_bler: 0.1
-{%- if olla_cqi_inc_step is defined %}
+{%- if olla_cqi_inc_step is not none %}
     olla_cqi_inc_step: {{olla_cqi_inc_step}}
 {%- endif %}
-{%- if olla_max_cqi_offset is defined %}
+{%- if olla_max_cqi_offset is not none %}
     olla_max_cqi_offset: {{olla_max_cqi_offset}}
 {%- endif %}
