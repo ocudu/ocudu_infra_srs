@@ -67,6 +67,10 @@ ue_sds: List[str] = []
 # in that (newer, less exercised) dispatch path can't cause a hard-to-debug
 # failure in tests that have nothing to do with PWS.
 pws_events: bool = False
+# Opt-in: send a ue_get with each stats read and save the response in metrics.json. It has the per-UE DL SNR and CQI
+# and, with the channel simulator, the simulated path loss and UE position. Kept off by default: with many UEs, lteue
+# takes a long time to build the response, which affects the S72 tests.
+save_ue_states: bool = False
 
 # UE
 apn: str = "internet"

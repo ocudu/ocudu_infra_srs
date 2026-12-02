@@ -841,7 +841,7 @@ class AmarisoftUeSimulator(UESimulatorDriver, AmarisoftUeBase):
 
     def _poll_stats(self, stop_event: Event) -> None:
         """
-        Read the stats and the UE states periodically.
+        Read the stats periodically, and the UE states if save_ue_states is set.
 
         lteue quits on its own and closes the websocket.
         Stop then cannot read the final stats, so the last stats read before the quit gives the metrics.
@@ -852,7 +852,8 @@ class AmarisoftUeSimulator(UESimulatorDriver, AmarisoftUeBase):
                 return
             try:
                 self._get_stats(response_timeout=self.AMARISOFT_STATS_POLL_TIMEOUT)
-                self._save_ue_states(response_timeout=self.AMARISOFT_STATS_POLL_TIMEOUT)
+                if ue_defaults.save_ue_states:
+                    self._save_ue_states(response_timeout=self.AMARISOFT_STATS_POLL_TIMEOUT)
             except TimeoutError:
                 logging.debug("No response to the stats or ue_get request")
             except (ChildProcessError, OSError, websocket.WebSocketException):

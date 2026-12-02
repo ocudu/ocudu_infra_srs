@@ -82,6 +82,11 @@ class StatsPollTest(unittest.TestCase):
         self._report_folder = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
         self.addCleanup(self._report_folder.cleanup)
 
+    def _enable_save_ue_states(self) -> None:
+        saved = ue_defaults.save_ue_states
+        ue_defaults.save_ue_states = True
+        self.addCleanup(setattr, ue_defaults, "save_ue_states", saved)
+
     def _wait_poll_end(self, driver: AmarisoftUeSimulator) -> None:
         # pylint: disable=protected-access
         thread = driver._stats_poll_thread
@@ -130,7 +135,20 @@ class StatsPollTest(unittest.TestCase):
         entries = json.loads(metrics_file.read_text(encoding="utf-8") + "]")
         self.assertEqual(len(entries), nof_requests + websocket.nof_ue_get_requests)
 
+    def test_ue_states_are_not_saved_by_default(self):
+        websocket = _FakeWebSocket(nof_responses=3)
+        driver = _make_driver(self._report_folder.name, websocket)
+
+        driver._start_stats_poll()  # pylint: disable=protected-access
+        self._wait_poll_end(driver)
+
+        self.assertEqual(websocket.nof_ue_get_requests, 0)
+        metrics_file = Path(self._report_folder.name) / ue_defaults.metrics_filename_json
+        entries = json.loads(metrics_file.read_text(encoding="utf-8") + "]")
+        self.assertEqual([entry["message"] for entry in entries], ["stats", "stats", "stats"])
+
     def test_ue_states_are_saved_with_the_stats(self):
+        self._enable_save_ue_states()
         websocket = _FakeWebSocket(nof_responses=3)
         driver = _make_driver(self._report_folder.name, websocket)
 

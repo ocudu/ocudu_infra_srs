@@ -38,6 +38,7 @@ downlink:
       noise_spd: 0
       delay_sim: false
       pdcch_decode_threshold: 0
+      save_ue_states: true
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, olla.yml, du_perf.yml, schedtrace.yml]
     parameters:
@@ -130,6 +131,7 @@ uplink:
       # the next TA command.
       delay_sim: false
       pdcch_decode_threshold: 0
+      save_ue_states: true
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, srs_periodic_wband.yml, olla.yml, du_perf.yml, schedtrace.yml]
     parameters:
@@ -175,6 +177,7 @@ uplink_power_control:
       ul_noise_spd: -151.5
       delay_sim: false
       pdcch_decode_threshold: 0
+      save_ue_states: true
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, srs_periodic_wband.yml, olla.yml, closed_loop_pc.yml, du_perf.yml, schedtrace.yml]
     parameters:
@@ -218,6 +221,7 @@ uplink_phr_power_control:
       ul_noise_spd: -151.5
       delay_sim: false
       pdcch_decode_threshold: 0
+      save_ue_states: true
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, srs_periodic_wband.yml, olla.yml, closed_loop_pc_phr.yml, du_perf.yml, schedtrace.yml]
     parameters:
