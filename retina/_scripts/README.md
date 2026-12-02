@@ -21,7 +21,7 @@ export AMARISOFT_MME_LICENSE_TAG=your_mme_tag
 export RETINA_PROFILE=zmq_amariue_mme
 
 # Build gnb and zmq driver (call it when you change gnb code and first time)
-# It accepts the builders profile as first argument: "builders" (default) or "builders-rt"
+# It accepts the builders profile as first argument: "builders" (default), "builders-rt", "builders-asan" or "builders-tsan"
 $RETINA_PATH/_scripts/build_ocudu.sh
 
 # Run the test

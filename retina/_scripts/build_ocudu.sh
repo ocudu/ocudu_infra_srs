@@ -5,15 +5,15 @@
 
 set -e
 
-# Profile with the builders to run. Available: builders (default), builders-rt
+# Profile with the builders to run. Available: builders (default), builders-rt, builders-asan, builders-tsan
 PROFILE=${1:-builders}
 
 AMARI_ARGS=()
 PROFILE_ARGS=(--profile "${PROFILE}")
-# amari-zmq driver is added automatically when AMARISOFT_PATH is set
+# amari-zmq driver is added automatically when AMARISOFT_PATH is set, except for the rt build (no ZMQ)
 if [[ -n "$AMARISOFT_PATH" ]]; then
     AMARI_ARGS=(--amari-path "$AMARISOFT_PATH")
-    if [[ "$PROFILE" == "builders" ]]; then
+    if [[ "$PROFILE" != "builders-rt" ]]; then
         PROFILE_ARGS+=(--profile builders-amari)
     fi
 fi

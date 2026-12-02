@@ -53,6 +53,7 @@ Since the rules match by prefix, a description that starts with another pipeline
 - A pipeline gets a job for a suite file only if its `MARKERS` expression selects at least one of the suite's test cases. Otherwise pytest would select nothing, which it reports as an error.
 - Every job runs `-k "<stage>.<job>." -m "<MARKERS>"`, extends `.<pipeline>_e2e` and has the rule `/^<pipeline>/` (or manual otherwise).
 - `PIPELINE_BASES` maps a pipeline to the `<base>_base.yml` file holding its builds and `.<pipeline>_e2e` job, when it isn't `<pipeline>_base.yml`. Pipelines sharing a testbed share builds (`functional`/`interop` → `zmq`, `performance`/`weekly_performance` → `rt`).
+- A pipeline whose `MARKERS` is a dict maps each variant to its own marker expression. It gets a `<job>: [<variant>]` job, extending `.<pipeline>_<variant>_e2e`, for every suite file holding a test case the variant selects; GitLab shows them grouped as a matrix. The empty variant keeps the plain `<job>` name and `.<pipeline>_e2e`.
 
 It generates:
 
@@ -66,7 +67,7 @@ It generates:
 
 - [e2e/.gitlab-ci.yml](../.gitlab-ci.yml): MR static checks, `.trigger e2e`, `retina demolition`, `.ocudu promotion` and the Viavi jobs (`viavi nightly` / `viavi weekly` schedules). Viavi isn't generated: its jobs select tests by keyword instead of by suite file.
 - `e2e/ci/<base>_base.yml`: the builds, whose rules list every schedule that needs them, and the `.<pipeline>_e2e` job (runner `GROUP`, `needs`, `timeout`).
-  - [zmq_base.yml](zmq_base.yml): `zmq driver`, `release zmq`, `.functional_e2e`, `.interop_e2e`.
+  - [zmq_base.yml](zmq_base.yml): `zmq driver`, `release zmq`, `asan zmq`, `tsan zmq`, `.functional_e2e`, `.functional_asan_e2e`, `.functional_tsan_e2e`, `.interop_e2e`. ZMQ tests aren't real time, so they still work under the sanitizer slowdown.
   - [rt_base.yml](rt_base.yml): `dpdk rtsan avx512`, `.performance_e2e`, `.weekly_performance_e2e`.
   - [rf_base.yml](rf_base.yml): `release rf`, `.rf_e2e`.
 - [child_template.yml](child_template.yml): the `.build`/`.e2e` base jobs for child pipelines.
@@ -77,6 +78,8 @@ It generates:
 **Add a test to an existing pipeline**: add the test case to a suite file with a `request` matching the pipeline's markers. For a new suite file, regenerate.
 
 **Move a test case to the weekly pipeline**: add `weekly` to its `markers` and regenerate.
+
+**Run a ZMQ test case under ASAN/TSAN**: add `asan` and/or `tsan` to its `markers` and regenerate. It keeps running in `functional` too.
 
 **Change when a pipeline runs**: edit its `cron` in `main.tf`.
 

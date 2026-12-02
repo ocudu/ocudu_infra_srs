@@ -10,6 +10,8 @@
 
 # Available profiles:
 # - builders: Build gnb binary
+# - builders-rt: Build gnb binary with RTSAN for split 7.2 (DPDK)
+# - builders-asan / builders-tsan: Build ZMQ binaries with ASAN / TSAN, same flags as the functional asan/tsan CI builds (without schedtrace)
 # - builders-amari: Build amari-zmq driver (requires AMARISOFT_PATH)
 # - zmq_amariue_mme: Amarisoft UE + Amarisoft UE simulator + 2 OCUDU gNB + 1 OCUDU CU + 2 OCUDU DUs + Amarisoft 5GC
 # - zmq_amariue_open5gs: Amarisoft UE + Amarisoft UE simulator + 2 OCUDU gNB + 1 OCUDU CU + 2 OCUDU DUs + Open5gs
@@ -81,6 +83,74 @@ services:
         "-DENABLE_DPDK=True",
         "-DASSERT_LEVEL=AUTO",
         "-DEXIT_TIMEOUT=30",
+        "-DLINKER=lld",
+        "/builds/ocudu/ocudu",
+      ]
+
+  ocudu-builder-asan: &sanitizer_builder
+    container_name: ocudu-builder-asan
+    profiles:
+      - all
+      - builders-asan
+    image: ${BUILDER_IMAGE}
+    volumes:
+      - ${OCUDU_PATH}:/builds/ocudu/ocudu
+    environment:
+      CLICOLOR_FORCE: 1
+    network_mode: "none"
+    user: "${UID}:${GID}"
+    command:
+      [
+        "builder.sh",
+        "-r",
+        "-b",
+        "build_retina",
+        "-x",
+        "ccache_asan_retina",
+        "-c",
+        "clang",
+        "-m",
+        "-j${BUILD_JOBS} ocucp ocuup ocu odu gnb",
+        "-DBUILD_TESTING=False",
+        "-DENABLE_WERROR=False",
+        "-DENABLE_UHD=False",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DFORCE_DEBUG_INFO=True",
+        "-DASSERT_LEVEL=PARANOID",
+        "-DMARCH=x86-64-v3",
+        "-DEXIT_TIMEOUT=60",
+        "-DENABLE_ASAN=True",
+        "-DLINKER=lld",
+        "/builds/ocudu/ocudu",
+      ]
+
+  ocudu-builder-tsan:
+    <<: *sanitizer_builder
+    container_name: ocudu-builder-tsan
+    profiles:
+      - all
+      - builders-tsan
+    command:
+      [
+        "builder.sh",
+        "-r",
+        "-b",
+        "build_retina",
+        "-x",
+        "ccache_tsan_retina",
+        "-c",
+        "clang",
+        "-m",
+        "-j${BUILD_JOBS} ocucp ocuup ocu odu gnb",
+        "-DBUILD_TESTING=False",
+        "-DENABLE_WERROR=False",
+        "-DENABLE_UHD=False",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DFORCE_DEBUG_INFO=True",
+        "-DASSERT_LEVEL=PARANOID",
+        "-DMARCH=x86-64-v3",
+        "-DEXIT_TIMEOUT=60",
+        "-DENABLE_TSAN=True",
         "-DLINKER=lld",
         "/builds/ocudu/ocudu",
       ]
@@ -305,6 +375,9 @@ services:
     cap_add:
       - SYS_NICE
       - CAP_SYS_PTRACE
+    # TSAN disables ASLR with personality(), which the default seccomp profile blocks
+    security_opt:
+      - seccomp:unconfined
     volumes: *agent_volumes
     tmpfs: *agent_tmpfs
     environment: &ocudu_env

@@ -32,6 +32,58 @@ release zmq cached:
       paths: [ocudu/ccache]
       policy: pull-push
 
+.sanitizer zmq:
+  extends: .build
+  retry: 2
+  variables:
+    OS: ubuntu-26.04
+    OCUDU_TARGET: ocucp ocuup ocu odu gnb
+    COMPILER: clang
+    BUILD_ARGS: >
+      -DCMAKE_BUILD_TYPE=Release -DFORCE_DEBUG_INFO=True -DENABLE_WERROR=False -DENABLE_UHD=False
+      -DASSERT_LEVEL=PARANOID -DMARCH=x86-64-v3 -DENABLE_SCHEDTRACE=True -DEXIT_TIMEOUT=60
+    TEST_MODE: none
+
+asan zmq:
+  extends: .sanitizer zmq
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+  variables:
+    ENABLE_ASAN: "True"
+  cache:
+    - key: zmq asan
+      paths: [ocudu/ccache]
+      policy: push
+
+asan zmq cached:
+  extends: asan zmq
+  rules:
+    - if: $TRIGGERED_ON_MR == "true"
+  cache:
+    - key: zmq asan
+      paths: [ocudu/ccache]
+      policy: pull-push
+
+tsan zmq:
+  extends: .sanitizer zmq
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+  variables:
+    ENABLE_TSAN: "True"
+  cache:
+    - key: zmq tsan
+      paths: [ocudu/ccache]
+      policy: push
+
+tsan zmq cached:
+  extends: tsan zmq
+  rules:
+    - if: $TRIGGERED_ON_MR == "true"
+  cache:
+    - key: zmq tsan
+      paths: [ocudu/ccache]
+      policy: pull-push
+
 .functional_e2e:
   extends: .e2e_amarisoft
   timeout: 4h
@@ -48,6 +100,40 @@ release zmq cached:
       artifacts: true
       optional: true
     - job: release zmq cached
+      artifacts: true
+      optional: true
+
+.functional_asan_e2e:
+  extends: .functional_e2e
+  timeout: 8h
+  needs:
+    - job: get retina version
+      artifacts: true
+      optional: true
+    - job: zmq driver
+      artifacts: true
+      optional: false
+    - job: asan zmq
+      artifacts: true
+      optional: true
+    - job: asan zmq cached
+      artifacts: true
+      optional: true
+
+.functional_tsan_e2e:
+  extends: .functional_e2e
+  timeout: 8h
+  needs:
+    - job: get retina version
+      artifacts: true
+      optional: true
+    - job: zmq driver
+      artifacts: true
+      optional: false
+    - job: tsan zmq
+      artifacts: true
+      optional: true
+    - job: tsan zmq cached
       artifacts: true
       optional: true
 

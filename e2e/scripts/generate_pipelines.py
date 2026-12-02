@@ -22,10 +22,19 @@ import yaml
 # pytest marker expression selecting the test cases the pipeline runs, usually the testbed
 # group every test case of a testbed is marked with. A pipeline only gets a job for the test
 # suite files holding at least one test case it selects. Test cases with the WEEKLY_MARKER
-# marker only run in the weekly pipelines.
+# marker only run in the weekly pipelines. A pipeline whose MARKERS maps variants to marker
+# expressions gets a `<job>: [<variant>]` job extending `.<pipeline>_<variant>_e2e` for every test
+# suite file holding a test case the variant selects. GitLab groups those jobs as a matrix. The
+# empty variant keeps the plain `<job>` name and the `.<pipeline>_e2e` base job.
 WEEKLY_MARKER = "weekly"
 PIPELINES: Dict[str, Dict[str, object]] = {
-    "functional": {"MARKERS": f"(zmq or test_mode_ue) and not {WEEKLY_MARKER}"},
+    "functional": {
+        "MARKERS": {
+            "": f"(zmq or test_mode_ue) and not {WEEKLY_MARKER}",
+            "asan": f"zmq and asan and not {WEEKLY_MARKER}",
+            "tsan": f"zmq and tsan and not {WEEKLY_MARKER}",
+        }
+    },
     "interop": {"MARKERS": f"interop and not {WEEKLY_MARKER}"},
     "performance": {"MARKERS": f"(s72 or test_mode_ru) and not {WEEKLY_MARKER}"},
     "rf": {"MARKERS": f"(rf or android) and not {WEEKLY_MARKER}"},
@@ -99,15 +108,19 @@ class Job:
     stage: str
     pipeline_name: str
     variables: Dict[str, object]
+    variant: str = ""
 
     def format(self):
         """
         Formats the job into an string and returns it.
         """
 
-        formatted = f"""{self.name}:
+        # Quoted, as `name: [variant]` is not a plain yaml key.
+        job_name = f'"{self.name}: [{self.variant}]"' if self.variant else self.name
+        base_job = f"{self.pipeline_name}_{self.variant}" if self.variant else self.pipeline_name
+        formatted = f"""{job_name}:
   stage: {self.stage}
-  extends: .{self.pipeline_name}_e2e
+  extends: .{base_job}_e2e
   rules:
     - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^{self.pipeline_name}/
     - when: manual
@@ -138,20 +151,34 @@ class Pipeline:
 
         self.name = name
         self.base = PIPELINE_BASES.get(name, name)
-        self.variables = variables if variables is not None else {}
-        self.markers = self.variables.get("MARKERS", "")
+        self.variables = dict(variables) if variables is not None else {}
+        # A pipeline without variants is a single unnamed variant selecting its MARKERS.
+        markers = self.variables.pop("MARKERS", "")
+        self.variants: Dict[str, str] = markers if isinstance(markers, dict) else {"": markers}
         self.stages = []
         self.jobs = []
 
-    def runs_suite(self, test_case_markers):
+    def get_suite_variants(self, test_case_markers):
         """
-        Tells whether this pipeline selects any test case of a test suite, given the markers of
-        each of its test cases. A pipeline selecting no marker in particular runs every test suite.
+        Gets the variants of this pipeline selecting any test case of a test suite, given the
+        markers of each of its test cases. A variant selecting no marker in particular runs every
+        test suite.
         """
 
-        return not self.markers or any(
-            evaluate_marker_expression(self.markers, markers) for markers in test_case_markers
-        )
+        return [
+            variant
+            for variant, expression in self.variants.items()
+            if not expression or any(evaluate_marker_expression(expression, markers) for markers in test_case_markers)
+        ]
+
+    def get_variant_variables(self, variant):
+        """
+        Gets the variables of the jobs of the given variant: the pipeline ones and its MARKERS.
+        """
+
+        if not self.variants[variant]:
+            return self.variables
+        return {**self.variables, "MARKERS": self.variants[variant]}
 
     def append_stage(self, stage):
         """
@@ -180,13 +207,6 @@ class Pipeline:
         """
 
         return self.base
-
-    def get_variables(self):
-        """
-        Gets the pipeline variables, added to every one of its jobs.
-        """
-
-        return self.variables
 
     def get_stages(self):
         """
@@ -303,15 +323,18 @@ def iterate_ordered_hierarchy(path, pipelines, level=0):
         # A pipeline selecting none of the test cases of a suite gets no job for it: it would
         # run pytest with a filter matching nothing, which pytest reports as an error.
         suite_markers = get_suite_markers(path)
-        selected = [pipeline for pipeline in pipelines if pipeline.runs_suite(suite_markers)]
+        selected = [(pipeline, pipeline.get_suite_variants(suite_markers)) for pipeline in pipelines]
+        selected = [(pipeline, variants) for pipeline, variants in selected if variants]
 
         if not selected:
             print(f"🟡 No pipeline runs {path}: none of them selects any of its markers")
 
-        for pipeline in selected:
+        for pipeline, variants in selected:
             if stage not in pipeline.get_stages():
                 pipeline.append_stage(stage)
-            pipeline.append_job(Job(name, stage, pipeline.get_name(), pipeline.get_variables()))
+            for variant in variants:
+                variables = pipeline.get_variant_variables(variant)
+                pipeline.append_job(Job(name, stage, pipeline.get_name(), variables, variant))
 
         return
 
