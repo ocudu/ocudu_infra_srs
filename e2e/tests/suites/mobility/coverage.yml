@@ -24,16 +24,10 @@ downlink:
       ul_bitrate: 0
       nof_antennas_dl: 1
       nof_antennas_ul: 1
-      # The UE deregisters at 46 s, powers off at 47 s and quits at 50 s. Quitting without deregistering leaves the UE
-      # context in the gNB: over ZMQ, the gNB clock stops with the UE samples, so the gNB never detects the RLF.
       traffic_duration: 45
-      # The DL traffic server runs on wall-clock time, and the UE simulator runs several times slower than real time.
-      # With 45 s, the server stopped after about 6 s of UE simulator time.
       dl_traffic_duration: 600
       speed: 30
-      # The UE starts 30 m from the cell and moves away from it at 8.3 m/s. The DL SNR is about
-      # 34.1 - 37.6 * log10(d / 50 m) dB, so it is about 0 dB at 405 m, after 45 s. The UE then turns back, so it does
-      # not get further away while it deregisters.
+      # The UE starts 30 m, the DL SNR is about 34.1 - 37.6 * log10(d / 50 m) dB = ~42dB.
       ue_position: [30, 0]
       max_distance: 405
       # Same as the gNB ss-PBCH-BlockPower, so the UE path loss estimate matches the simulated path loss.
@@ -42,7 +36,6 @@ downlink:
       ul_power_attenuation: 20
       # Simulated DL noise (dBm/Hz). 0 leaves it unset, so lteue uses its default of -174 dBm/Hz.
       noise_spd: 0
-      # No propagation delay: otherwise the UL timing error grows as the UE moves away until the next TA command.
       delay_sim: false
       pdcch_decode_threshold: 0
   gnb:
@@ -50,18 +43,49 @@ downlink:
     parameters:
       nof_antennas_dl: 1
       nof_antennas_ul: 1
-      # The DL OLLA works in CQI units, at about 2 dB per CQI step. 8 CQI steps is about 15 dB.
       olla_max_cqi_offset: 8
-      # 5 times the default step, so the DL OLLA follows the SNR as the UE moves.
       olla_cqi_inc_step: 0.005
   core:
     config: [baseline.cfg]
     parameters:
-      # At debug level, the core logs every GTP-U packet: about 2 GB for the DL traffic of this test.
       log_level: warn
-  feature_ids: [MVP-PERF-THR-4a, MVP-PERF-THR-4b, MVP-PERF-THR-4c, DU-GEN-6, DU-GEN-7]
+  feature_ids: [DU-GEN-6, DU-GEN-7]
   criteria:
     du.dl_bitrate_gt: 100.0e+6
+    du.dl_max_mcs_ge: 27
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_ues_at_stop_eq: 0
+    du.nof_error_indications_le: 0
+    all.errors_le: 0
+
+# Same as downlink, on the s72 testbed with an O-RU, in 4x4 MIMO. The UE moves away until the DL fails.
+downlink_s72:
+  template: ue_simulator.test_gnb
+  request: s72
+  ue_sim:
+    config: [1cell_chsim.cfg, handover.cfg]
+    parameters:
+      dl_bitrate: 1500.0e+6
+      ul_bitrate: 0
+      nof_antennas_dl: 4
+      nof_antennas_ul: 1
+      quit_time: 70
+      traffic_duration: 4000
+      speed: 30
+      max_distance: 1000
+      ref_signal_power: -16
+      ul_power_attenuation: -10
+      pdcch_decode_threshold: 0
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, olla.yml, du_perf.yml, schedtrace.yml]
+    parameters:
+      nof_antennas_dl: 4
+      nof_antennas_ul: 1
+  core:
+    config: [baseline.cfg]
+  feature_ids: [MVP-PERF-THR-4a, MVP-PERF-THR-4b, MVP-PERF-THR-4c, DU-GEN-6, DU-GEN-7]
+  criteria:
+    du.dl_bitrate_gt: 250.0e+6
     du.dl_max_mcs_ge: 27
     core.nof_pdu_session_establishment_accept_eq: 1
     du.nof_ues_at_stop_eq: 0
@@ -91,17 +115,10 @@ uplink:
       ul_bitrate: 300.0e+6
       nof_antennas_dl: 1
       nof_antennas_ul: 1
-      # The UL traffic lasts 50 s. The UE then deregisters at 51 s, powers off at 52 s and quits at 55 s. Quitting
-      # without deregistering leaves the UE context in the gNB: over ZMQ, the gNB clock stops with the UE samples, so
-      # the gNB never detects the RLF.
       traffic_duration: 50
       speed: 30
-      # The UE starts 30 m from the cell and moves away from it at 8.3 m/s. The measured PUSCH SINR is about
-      # 36 - 37.6 * log10(d / 50 m) dB, so it reaches 0 dB at about 450 m, after 50 s. The UE then turns back, so it
-      # does not get further away while it deregisters.
       ue_position: [30, 0]
       max_distance: 450
-      # Same as the gNB ss-PBCH-BlockPower, so the UE path loss estimate matches the simulated path loss.
       ref_signal_power: -16
       # Raises the UL digital level, so the PUCCH samples are not rounded to zero.
       ul_power_attenuation: 20
@@ -118,12 +135,10 @@ uplink:
     parameters:
       nof_antennas_dl: 1
       nof_antennas_ul: 1
-      # With the default of 5 dB, the UL OLLA saturates while the top 256QAM MCS fail at 24 to 28 dB of SINR.
       olla_max_snr_offset: 15
       # 5 times the default step, so the UL OLLA backs off within about 0.6 s instead of 3 s when the top 256QAM MCS
       # fail.
       olla_snr_inc_step: 0.005
-      # The DL OLLA works in CQI units, at about 2 dB per CQI step. 8 CQI steps is about the 15 dB of the UL offset.
       olla_max_cqi_offset: 8
       # 5 times the default step, as in the UL.
       olla_cqi_inc_step: 0.005
@@ -150,27 +165,14 @@ uplink_power_control:
       ul_bitrate: 300.0e+6
       nof_antennas_dl: 1
       nof_antennas_ul: 1
-      # The UL traffic lasts 34 s. The UE then deregisters at 35 s, powers off at 36 s and quits at 39 s. Quitting
-      # without deregistering leaves the UE context in the gNB: over ZMQ, the gNB clock stops with the UE samples, so
-      # the gNB never detects the RLF.
       traffic_duration: 34
       speed: 30
-      # The UE starts 30 m from the cell and moves away from it at 8.3 m/s. At full power, the measured PUSCH SINR is
-      # about 36 - 37.6 * log10(d / 50 m) dB, so it is about 6 dB at 313 m, after 34 s. With the closed loop holding
-      # the PUSCH SINR at the 10 dB target, the PHR is about 4 dB negative there. The UE then turns back, so it does not
-      # get further away while it deregisters.
       ue_position: [30, 0]
       max_distance: 313
-      # Same as the gNB ss-PBCH-BlockPower, so the UE path loss estimate matches the simulated path loss.
       ref_signal_power: -16
-      # Raises the UL digital level, so the PUCCH samples are not rounded to zero.
       ul_power_attenuation: 20
-      # Simulated DL noise (dBm/Hz). 0 leaves it unset, so lteue uses its default of -174 dBm/Hz.
       noise_spd: 0
-      # Noise added to the UL samples sent to the gNB, relative to digital full scale. 0 adds no noise.
       ul_noise_spd: -151.5
-      # No propagation delay: otherwise the UL timing error grows as the UE moves away and lowers the PUSCH SINR until
-      # the next TA command.
       delay_sim: false
       pdcch_decode_threshold: 0
   gnb:
@@ -206,27 +208,14 @@ uplink_phr_power_control:
       ul_bitrate: 300.0e+6
       nof_antennas_dl: 1
       nof_antennas_ul: 1
-      # The UL traffic lasts 34 s. The UE then deregisters at 35 s, powers off at 36 s and quits at 39 s. Quitting
-      # without deregistering leaves the UE context in the gNB: over ZMQ, the gNB clock stops with the UE samples, so
-      # the gNB never detects the RLF.
       traffic_duration: 34
       speed: 30
-      # The UE starts 30 m from the cell and moves away from it at 8.3 m/s. At full power, the measured PUSCH SINR is
-      # about 36 - 37.6 * log10(d / 50 m) dB, so it is about 6 dB at 313 m, after 34 s. With the closed loop aiming at
-      # the 10 dB PUSCH SINR target, the PHR over the full bandwidth is about 4 dB negative there. The UE then turns
-      # back, so it does not get further away while it deregisters.
       ue_position: [30, 0]
       max_distance: 313
-      # Same as the gNB ss-PBCH-BlockPower, so the UE path loss estimate matches the simulated path loss.
       ref_signal_power: -16
-      # Raises the UL digital level, so the PUCCH samples are not rounded to zero.
       ul_power_attenuation: 20
-      # Simulated DL noise (dBm/Hz). 0 leaves it unset, so lteue uses its default of -174 dBm/Hz.
       noise_spd: 0
-      # Noise added to the UL samples sent to the gNB, relative to digital full scale. 0 adds no noise.
       ul_noise_spd: -151.5
-      # No propagation delay: otherwise the UL timing error grows as the UE moves away and lowers the PUSCH SINR until
-      # the next TA command.
       delay_sim: false
       pdcch_decode_threshold: 0
   gnb:
@@ -234,7 +223,6 @@ uplink_phr_power_control:
     parameters:
       nof_antennas_dl: 1
       nof_antennas_ul: 1
-      # Same OLLA settings as uplink, so that the tests can be compared.
       olla_max_snr_offset: 15
       olla_snr_inc_step: 0.005
       olla_max_cqi_offset: 8
