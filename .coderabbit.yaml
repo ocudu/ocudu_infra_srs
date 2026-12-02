@@ -1,0 +1,200 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Repo config; overrides the org-level UI settings for this repo.
+
+inheritance: true
+language: en-US
+tone_instructions: "Terse and technical; no praise or emojis. Withdraw a finding on counter-evidence (code, config, spec) or if you can't back it; else restate yours. In threads, reply only to add information or confirm a fix; never offer issues or unavailable features."
+
+reviews:
+  profile: chill
+  high_level_summary: false
+  high_level_summary_in_walkthrough: false
+  review_status: false
+  review_info: false
+  review_details: false
+  collapse_walkthrough: true
+  changed_files_summary: false
+  sequence_diagrams: false
+  estimate_code_review_effort: false
+  assess_linked_issues: false
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  suggested_reviewers: false
+  in_progress_fortune: false
+  poem: false
+  enable_prompt_for_ai_agents: false
+  commit_status: true
+  fail_commit_status: false
+
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+    base_branches:
+      - ".*"
+    ignore_title_keywords: ["WIP", "[skip review]"]
+
+  path_filters:
+    - "!**/*_pb2.py"
+    - "!**/*_pb2.pyi"
+    - "!**/*_pb2_grpc.py"
+    - "!**/*.license"
+    - "!**/package-lock.json"
+    - "!docs/node_modules/**"
+    - "!e2e/log/**"
+    - "!e2e/tests/test_mode/**"
+    - "!**/*.pcap"
+    - "!**/*.bin"
+    - "!**/*.tar.gz"
+
+  path_instructions:
+    - path: "**"
+      instructions: |
+        Use Major only for issues reachable in the testbeds, suites or pipelines actually used; if an issue depends on a non-default setting or a single testbed, mark it Minor and name it.
+        Report a finding only with a concrete failure scenario (inputs, testbed or pipeline state leading to the wrong outcome); drop speculative ones.
+        Apply style and convention rules only to what the diff adds or changes. Flag bugs in unchanged code only when the change makes them reachable.
+        Never accept credentials, tokens, license keys or internal hostnames hardcoded in the repo; they must come from CI variables or K8s secrets.
+    - path: "**/*.py"
+      instructions: |
+        black, isort, pylint and mypy run in CI with the pyproject.toml settings (line length 120); skip formatting and typing nits they would catch.
+        Rank resource leaks (processes, pods, gRPC channels, reservations not released on exception or timeout), race conditions and secret leakage in logs above general correctness, and conventions last.
+        Check that blocking calls (gRPC, subprocess, K8s API, polling loops) have timeouts and that failures surface as test failures instead of being swallowed.
+    - path: "retina/protocol/**/*.proto"
+      instructions: |
+        Check wire compatibility: field numbers and names are not reused or renumbered, removed fields are reserved.
+        The generated *_pb2*.py(i) files must be regenerated in the same MR, and agent and launcher updated together (see retina/protocol/criteria.md).
+    - path: "retina/agent/**"
+      instructions: |
+        Metrics returned by GetMetrics are final values collected at Stop; flag changes that inject live or partial state into them instead of adding a dedicated RPC.
+        Check that drivers stop and clean up the process under test on every path, including start failure and test cancellation.
+    - path: "retina/orchestrator/**"
+      instructions: |
+        Check reservation and resource booking for concurrent requests: double booking, leaked reservations, and cleanup after failed or cancelled tests.
+    - path: "retina/launcher/**"
+      instructions: |
+        Check that criteria evaluation cannot pass trivially (missing metric, empty list, zero UEs) and that artifact collection runs even when the test fails.
+    - path: "e2e/tests/**"
+      instructions: |
+        Check suites against e2e/tests/README.md: referenced configs, steps, criteria and retina requests exist, and parameter names match their consumers.
+        Check that criteria thresholds actually detect the failure they target and are not loosened without justification in the MR description.
+        Do not ask for more tests on test code.
+    - path: "{.gitlab-ci.yml,.gitlab-ci-stages.yml,.gitlab/**,templates/**,e2e/ci/**,docs/.gitlab-ci.yml}"
+      instructions: |
+        GitLab CI. Check rules/needs/extends correctness, component spec:inputs defaults and types, and that jobs still run on the intended pipelines (MR, merge train, schedules, triggers from ocudu).
+        Check that changes to generated child pipelines stay consistent with generate_pipelines.py and the schedules in .gitlab/main.tf (see e2e/ci/README.md).
+    - path: "**/*.{tf,tftpl}"
+      instructions: |
+        OpenTofu; tofu fmt and tofu validate run in CI. Check pinned provider and chart versions, sensitive variables marked sensitive, and changes that force replacement or destroy of existing cluster resources.
+    - path: "infrastructure/{tuned,linuxptp}/**"
+      instructions: |
+        Real-time host tuning and PTP. Check CPU isolation, IRQ affinity, hugepages and PTP profile changes against the split 7.2 testbeds that consume them.
+    - path: "**/Dockerfile"
+      instructions: |
+        Check image size, layer caching, pinned base images and package versions, and that no secrets end up in a layer.
+
+  tools:
+    # CI runs black/isort/pylint/mypy, yamllint and tofu fmt/validate; these add separate analyzers.
+    pylint:
+      enabled: true
+    ruff:
+      enabled: false
+    flake8:
+      enabled: false
+    shellcheck:
+      enabled: true
+    yamllint:
+      enabled: true
+    markdownlint:
+      enabled: true
+    hadolint:
+      enabled: true
+    checkov:
+      enabled: true
+    tflint:
+      enabled: true
+    buf:
+      enabled: true
+    gitleaks:
+      enabled: true
+    clang:
+      enabled: false
+    cppcheck:
+      enabled: false
+    languagetool:
+      enabled: false
+
+  finishing_touches:
+    autofix:
+      enabled: false
+    docstrings:
+      enabled: false
+    unit_tests:
+      enabled: false
+
+  pre_merge_checks:
+    title:
+      mode: "off"
+    description:
+      mode: "off"
+    docstrings:
+      mode: "off"
+    issue_assessment:
+      mode: "off"
+    custom_checks:
+      - name: "MR scope and size"
+        mode: warning
+        instructions: |
+          Count changed lines (added + removed), ignoring generated *_pb2*.py(i) files, package-lock.json and *.license files.
+          Group changed non-test files into areas: each retina/<component> (agent, client, launcher, orchestrator, protocol, viavi, images), e2e/tests, CI (.gitlab-ci*.yml, .gitlab/, templates/, e2e/ci/), each infrastructure/<dir>, docs/.
+
+          Fail if either holds:
+          1. More than 1000 changed lines (size/XXL).
+          2. Three or more areas have substantive changes. Changes limited to call-site updates for an API or proto change, renames, version bumps or wiring do not count as substantive.
+
+          On failure, propose a split into smaller MRs in dependency order, one line each: title and the files or areas it would contain.
+          Otherwise pass.
+
+chat:
+  art: false
+  auto_reply: true
+  allow_non_org_members: false
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "**/AGENTS.md"
+      - files: "e2e/tests/README.md"
+        applyTo: "e2e/tests/**,e2e/retina_requests/**"
+      - files: "e2e/ci/README.md"
+        applyTo: "e2e/ci/**,.gitlab/**,.gitlab-ci*.yml"
+      - files: "e2e/scripts/README.md"
+        applyTo: "e2e/scripts/**"
+      - files: "templates/README.md"
+        applyTo: "templates/**,.gitlab-ci*.yml"
+      - files: "retina/README.md"
+        applyTo: "retina/**"
+      - files: "retina/_docs/*.md"
+        applyTo: "retina/**,infrastructure/retina-*/**"
+      - files: "retina/protocol/criteria.md"
+        applyTo: "retina/protocol/**,retina/agent/**,retina/launcher/**,e2e/tests/criterias/**"
+      - files: "retina/launcher/artifacts.md"
+        applyTo: "retina/launcher/**"
+      - files: "retina/orchestrator/README.md"
+        applyTo: "retina/orchestrator/**"
+      - files: "retina/_scripts/README.md"
+        applyTo: "retina/_scripts/**"
+      - files: "infrastructure/**/*.md"
+        applyTo: "infrastructure/**,.gitlab/main.tf"
+      - files: "ocudu_docs:docs/dev_guide/testing_policy/index.md"
+        applyTo: "e2e/tests/**"
+  learnings:
+    scope: local
+  issues:
+    scope: local
+  pull_requests:
+    scope: local
