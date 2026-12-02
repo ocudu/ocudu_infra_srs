@@ -140,6 +140,7 @@ class Open5gs5gc(FiveGCDriver, BaseDriverSutHandler):
             r"(?!.*No RAN UE Context)"
             r"(?!.*No NF-Instance)"
             r"(?!.*HTTP response error)"
+            r"(?!.*ogs_queue_push\(\) failed)"
             r".*$"
         )
 
