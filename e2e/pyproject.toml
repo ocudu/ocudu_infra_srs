@@ -65,6 +65,8 @@ markers = [
   "zmq_ntn",
   "zmq_open5gs",
   "weekly",
+  "asan",
+  "tsan",
   "CU-GEN-1",
   "CU-GEN-3",
   "CU-GEN-5",

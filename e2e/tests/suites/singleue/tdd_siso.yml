@@ -5,12 +5,13 @@
 baseline_gnb: &base_config
   template: ue_simulator.test_gnb
   request: zmq_mme
+  markers: [asan, tsan]
   ue_sim:
     config: [1cell.cfg, udp_singleue.cfg]
     parameters:
       dl_bitrate: 10.0e+6
       ul_bitrate: 10.0e+6
-      traffic_duration: 6
+      traffic_duration: 8
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, sib12.yml, rlm_ssb_csi.yml, mac_pcap.yml]
   core:
@@ -76,6 +77,7 @@ baseline_cu_du:
 # Mixed TDD pattern 6:4 DDDSUUUUDD
 tdd_mixed:
   <<: *base_config
+  markers: []
   gnb:
     config: [cu_cp.yml, du.yml, prach_config.yml, tdd_mixed.yml, mac_pcap.yml]
     parameters:
@@ -101,6 +103,7 @@ tdd_mixed:
 # DL Heavy TDD pattern 6:4 DDDSUUDDDD
 tdd_dl_heavy:
   <<: *base_config
+  markers: []
   gnb:
     config: [cu_cp.yml, du.yml, prach_config.yml, tdd_72b.yml, mac_pcap.yml]
     parameters:
@@ -126,6 +129,7 @@ tdd_dl_heavy:
 # SSB-only Radio Link Monitoring
 rlm_ssb_only:
   <<: *base_config
+  markers: []
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, sib12.yml, rlm_ssb.yml, mac_pcap.yml]
   feature_ids: [MVP-FUNC-RLM-16-1]
@@ -148,6 +152,7 @@ rlm_ssb_only:
 # CSI-RS-only Radio Link Monitoring
 rlm_csi_rs_only:
   <<: *base_config
+  markers: []
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, sib12.yml, rlm_csi_rs.yml, mac_pcap.yml]
   feature_ids: [MVP-FUNC-RLM-16-1]

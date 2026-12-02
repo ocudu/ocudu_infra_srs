@@ -445,6 +445,30 @@ tdd_siso:
     TESTBED: dynamic
     MARKERS: "(zmq or test_mode_ue) and not weekly"
 
+"tdd_siso: [asan]":
+  stage: singleue
+  extends: .functional_asan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.tdd_siso."
+    TESTBED: dynamic
+    MARKERS: "zmq and asan and not weekly"
+
+"tdd_siso: [tsan]":
+  stage: singleue
+  extends: .functional_tsan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.tdd_siso."
+    TESTBED: dynamic
+    MARKERS: "zmq and tsan and not weekly"
+
 tti_bundling_repetitions:
   stage: singleue
   extends: .functional_e2e
