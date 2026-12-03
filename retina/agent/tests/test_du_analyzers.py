@@ -328,6 +328,31 @@ class TestDuMetricsAnalyzerBitrate(unittest.TestCase):
         self.a.process(make_record(_T6, [make_cell(ue_list=[])]))
         self.assertAlmostEqual(self.a.report().aggregate.dl_bitrate, 550.0)
 
+    def test_bitrate_idle_gap_not_backfilled_by_next_active_record(self):
+        # UL traffic, then idle, then a short final record active only on DL (gNB stop flush).
+        # The final record must weigh its own period (1s), not the whole idle gap (3s).
+        for ts in (_T0, _T1, _T2, _T3):
+            self.a.process(
+                make_record(
+                    ts,
+                    [
+                        make_cell(
+                            cell_metrics=make_cell_metrics(), ue_list=[make_ue(1, dl_brate=100.0, ul_brate=1000.0)]
+                        )
+                    ],
+                )
+            )
+        for ts in (_T4, _T5):
+            self.a.process(make_record(ts, [make_cell(cell_metrics=make_cell_metrics(), ue_list=[make_ue(1)])]))
+        # DL 5.0 is above 1% of the DL peak (100.0), so the record is active.
+        self.a.process(
+            make_record(
+                _T6, [make_cell(cell_metrics=make_cell_metrics(), ue_list=[make_ue(1, dl_brate=5.0, ul_brate=10.0)])]
+            )
+        )
+        # (1000×3 + 10×1) / 4
+        self.assertAlmostEqual(self.a.report().aggregate.ul_bitrate, 3010.0 / 4.0, places=5)
+
     def test_bitrate_near_zero_residual_trailing_record_is_excluded(self):
         # A trailing record carrying a tiny residual (< _AGG_ACTIVE_BRATE_FRACTION
         # of the peak) is treated as idle and must not extend the window.

@@ -21,10 +21,11 @@ class DuMetricsAnalyzer(JsonMetricsAnalyzer):  # pylint: disable=too-many-instan
     bitrate/RI, cumulative KOs and PUCCH (with event-based exclusion).
 
     Aggregate bitrate/RI: time-weighted average of the per-record total, preserving
-    correct multi-UE semantics.  The averaging window is gated on traffic activity
-    (see _agg_active_brate_fraction) so that idle records before the first / after
-    the last traffic do not reduce the measured throughput. KOs and PUCCH are
-    derived from per-RNTI sums at report() time.
+    correct multi-UE semantics. Each record is weighted by its own reporting period
+    (time since the previous record) and only active records are accumulated (see
+    _agg_active_brate_fraction), so idle records anywhere in the run do not reduce
+    the measured throughput. KOs and PUCCH are derived from per-RNTI sums at
+    report() time.
     """
 
     # A record counts towards the aggregate bitrate window only while traffic is
@@ -59,9 +60,17 @@ class DuMetricsAnalyzer(JsonMetricsAnalyzer):  # pylint: disable=too-many-instan
         self._bsr_mov_av: Dict[int, MovingAverage] = {}
         self._bsr_max: Dict[int, int] = {}
 
-        # Aggregate time-weighted bitrate/RI (time-weighted average of per-record sum)
-        self._agg_time_first: Optional[datetime.datetime] = None
-        self._agg_time_last: Optional[datetime.datetime] = None
+        # Aggregate time-weighted bitrate/RI: sum(value * period) / sum(period) over active records
+        self._agg_prev_timestamp: Optional[datetime.datetime] = None
+        self._agg_window_open: bool = False
+        self._agg_brate_time: float = 0.0
+        self._agg_dl_brate_sum: float = 0.0
+        self._agg_ul_brate_sum: float = 0.0
+        self._agg_dl_ri_time: float = 0.0
+        self._agg_ul_ri_time: float = 0.0
+        self._agg_dl_ri_sum: float = 0.0
+        self._agg_ul_ri_sum: float = 0.0
+        # Fallback values while no period has been accumulated yet
         self._agg_dl_bitrate: float = 0.0
         self._agg_ul_bitrate: float = 0.0
         self._agg_dl_ri: float = 0.0
@@ -145,44 +154,42 @@ class DuMetricsAnalyzer(JsonMetricsAnalyzer):  # pylint: disable=too-many-instan
 
         self._time_last[rnti] = timestamp
 
-    def _update_agg_bitrate(self, timestamp: datetime.datetime, dl_brate: float, ul_brate: float) -> None:
-        if self._agg_time_first is None or self._agg_time_last is None:
+    def _update_agg_bitrate(self, period: float, dl_brate: float, ul_brate: float) -> None:
+        if period <= 0:
+            if self._agg_brate_time == 0:
+                self._agg_dl_bitrate = dl_brate
+                self._agg_ul_bitrate = ul_brate
             return
-        t_old = (self._agg_time_last - self._agg_time_first).total_seconds()
-        t_new = (timestamp - self._agg_time_last).total_seconds()
-        t_beginning = (timestamp - self._agg_time_first).total_seconds()
-        if t_beginning == 0:
-            self._agg_dl_bitrate = dl_brate
-            self._agg_ul_bitrate = ul_brate
-        else:
-            self._agg_dl_bitrate = ((self._agg_dl_bitrate * t_old) + (dl_brate * t_new)) / t_beginning
-            self._agg_ul_bitrate = ((self._agg_ul_bitrate * t_old) + (ul_brate * t_new)) / t_beginning
+        self._agg_brate_time += period
+        self._agg_dl_brate_sum += dl_brate * period
+        self._agg_ul_brate_sum += ul_brate * period
+        self._agg_dl_bitrate = self._agg_dl_brate_sum / self._agg_brate_time
+        self._agg_ul_bitrate = self._agg_ul_brate_sum / self._agg_brate_time
 
     def _update_agg_ri(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         self,
-        timestamp: datetime.datetime,
+        period: float,
         total_dl_ri: float,
         dl_count: int,
         total_ul_ri: float,
         ul_count: int,
     ) -> None:
-        if self._agg_time_first is None or self._agg_time_last is None:
-            return
-        t_old = (self._agg_time_last - self._agg_time_first).total_seconds()
-        t_new = (timestamp - self._agg_time_last).total_seconds()
-        t_beginning = (timestamp - self._agg_time_first).total_seconds()
         if dl_count > 0:
             sample_dl_ri = total_dl_ri / dl_count
-            if t_beginning == 0:
+            if period > 0:
+                self._agg_dl_ri_time += period
+                self._agg_dl_ri_sum += sample_dl_ri * period
+                self._agg_dl_ri = self._agg_dl_ri_sum / self._agg_dl_ri_time
+            elif self._agg_dl_ri_time == 0:
                 self._agg_dl_ri = sample_dl_ri
-            else:
-                self._agg_dl_ri = ((self._agg_dl_ri * t_old) + (sample_dl_ri * t_new)) / t_beginning
         if ul_count > 0:
             sample_ul_ri = total_ul_ri / ul_count
-            if t_beginning == 0:
+            if period > 0:
+                self._agg_ul_ri_time += period
+                self._agg_ul_ri_sum += sample_ul_ri * period
+                self._agg_ul_ri = self._agg_ul_ri_sum / self._agg_ul_ri_time
+            elif self._agg_ul_ri_time == 0:
                 self._agg_ul_ri = sample_ul_ri
-            else:
-                self._agg_ul_ri = ((self._agg_ul_ri * t_old) + (sample_ul_ri * t_new)) / t_beginning
 
     def process(self, metric_info: dict) -> None:  # pylint: disable=too-many-locals,too-many-statements
         if "cells" not in metric_info:
@@ -269,13 +276,18 @@ class DuMetricsAnalyzer(JsonMetricsAnalyzer):  # pylint: disable=too-many-instan
             self._agg_peak_ul = max(self._agg_peak_ul, total_ul_brate)
             dl_active = total_dl_brate > self._agg_peak_dl * self._agg_active_brate_fraction
             ul_active = total_ul_brate > self._agg_peak_ul * self._agg_active_brate_fraction
+            # Period covered by this record; advanced on every record so idle gaps are not backfilled
+            period = (
+                (timestamp - self._agg_prev_timestamp).total_seconds() if self._agg_prev_timestamp is not None else 0.0
+            )
+            self._agg_prev_timestamp = timestamp
             if dl_active or ul_active:
-                if self._agg_time_first is None:
-                    self._agg_time_first = timestamp
-                    self._agg_time_last = timestamp
-                self._update_agg_bitrate(timestamp, total_dl_brate, total_ul_brate)
-                self._update_agg_ri(timestamp, total_dl_ri, total_dl_ri_count, total_ul_ri, total_ul_ri_count)
-                self._agg_time_last = timestamp
+                # First active record is a partial ramp-up period: seed only, zero weight
+                if not self._agg_window_open:
+                    self._agg_window_open = True
+                    period = 0.0
+                self._update_agg_bitrate(period, total_dl_brate, total_ul_brate)
+                self._update_agg_ri(period, total_dl_ri, total_dl_ri_count, total_ul_ri, total_ul_ri_count)
 
     def report(self) -> Metrics:
         metrics = Metrics()
