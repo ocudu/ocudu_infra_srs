@@ -13,6 +13,7 @@ from retina.agent.features.pcap.ngap import (
     DuplicateRanUeNgapIdAnalyzer,
     RegistrationAcceptPerAmfAnalyzer,
     ServiceAcceptPerAmfAnalyzer,
+    WriteReplaceWarningRequestUeConnectedAnalyzer,
 )
 
 # ── Packet factory helpers ────────────────────────────────────────────────────
@@ -68,6 +69,11 @@ def release_complete(ran_ue_ngap_id: int):
     return make_packet(ran_ue_ngap_id, elements=["UEContextReleaseComplete"])
 
 
+def write_replace_warning_request():
+    # Non-UE-associated: no RAN UE NGAP ID
+    return SimpleNamespace(ngap=_FakeLayer({"ngap.WriteReplaceWarningRequest_element": ["1"]}))
+
+
 def run(analyzer, packets):
     for packet in packets:
         analyzer.process(packet)
@@ -121,6 +127,44 @@ class TestDuplicateRanUeNgapIdAnalyzer(unittest.TestCase):
             [initial_ue_message(1), release_complete(1), initial_ue_message(1), initial_ue_message(2)],
         )
         self.assertEqual(result.nof_duplicate_ran_ue_ngap_id, 0)
+
+
+class TestWriteReplaceWarningRequestUeConnectedAnalyzer(unittest.TestCase):
+    def test_counts_request_with_connected_ue(self):
+        result = run(
+            WriteReplaceWarningRequestUeConnectedAnalyzer(),
+            [initial_ue_message(1), write_replace_warning_request(), write_replace_warning_request()],
+        )
+        self.assertEqual(result.nof_write_replace_warning_request_ue_connected, 2)
+
+    def test_ignores_request_before_ue_connects(self):
+        result = run(
+            WriteReplaceWarningRequestUeConnectedAnalyzer(),
+            [write_replace_warning_request(), initial_ue_message(1)],
+        )
+        self.assertEqual(result.nof_write_replace_warning_request_ue_connected, 0)
+
+    def test_ignores_request_after_release(self):
+        result = run(
+            WriteReplaceWarningRequestUeConnectedAnalyzer(),
+            [initial_ue_message(1), release_complete(1), write_replace_warning_request()],
+        )
+        self.assertEqual(result.nof_write_replace_warning_request_ue_connected, 0)
+
+    def test_counts_request_while_another_ue_is_connected(self):
+        result = run(
+            WriteReplaceWarningRequestUeConnectedAnalyzer(),
+            [initial_ue_message(1), initial_ue_message(2), release_complete(1), write_replace_warning_request()],
+        )
+        self.assertEqual(result.nof_write_replace_warning_request_ue_connected, 1)
+
+    def test_counts_request_after_ue_reconnects(self):
+        # Service Request of the idle UE in a new InitialUEMessage
+        result = run(
+            WriteReplaceWarningRequestUeConnectedAnalyzer(),
+            [initial_ue_message(1), release_complete(1), initial_ue_message(2), write_replace_warning_request()],
+        )
+        self.assertEqual(result.nof_write_replace_warning_request_ue_connected, 1)
 
 
 if __name__ == "__main__":

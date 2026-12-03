@@ -327,3 +327,21 @@ class nof_mt_access_rrc_connection_establishments_ge(CuCpCriteria):
 
     def callback(self) -> int:
         return sum(s.GetMetrics(Empty()).cu_cp.nof_mt_access_rrc_connection_establishments for s in self._stub_array)
+
+
+class nof_write_replace_warning_request_ue_connected_ge(CuCpCriteria):
+    """NGAP Write-Replace Warning Request with a connected UE"""
+
+    operator_method = operator.ge
+
+    def callback(self) -> int:
+        return sum(s.GetMetrics(Empty()).cu_cp.nof_write_replace_warning_request_ue_connected for s in self._stub_array)
+
+
+class nof_write_replace_warning_request_ue_connected_eq(CuCpCriteria):
+    """NGAP Write-Replace Warning Request with a connected UE"""
+
+    operator_method = operator.eq
+
+    def callback(self) -> int:
+        return sum(s.GetMetrics(Empty()).cu_cp.nof_write_replace_warning_request_ue_connected for s in self._stub_array)

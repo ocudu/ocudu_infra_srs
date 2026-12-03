@@ -234,6 +234,47 @@ class WriteReplaceWarningRequestAnalyzer(PcapAnalyzer):
         return Metrics(cu_cp=CuCpMetrics(nof_write_replace_warning_request=self._count))
 
 
+class WriteReplaceWarningRequestUeConnectedAnalyzer(PcapAnalyzer):
+    """
+    Counts NGAP Write-Replace Warning Request messages received while a UE has an NG connection (CM-CONNECTED).
+
+    Shows the UE state when the core triggers a PWS (ETWS/CMAS) broadcast, f.e. to check that a test notifies a
+    connected UE and not a UE that is still registering or already released. The analyzer adds the RAN UE NGAP ID of a
+    UE at the InitialUEMessage and removes it at the UE Context Release Complete. It does not see the IDs of the
+    handover procedures.
+    tshark display filter:
+    ngap.WriteReplaceWarningRequest_element || ngap.InitialUEMessage_element || ngap.UEContextReleaseComplete_element
+    """
+
+    def __init__(self) -> None:
+        self._count = 0
+        self._active_ran_ue_ngap_ids: Set[int] = set()
+
+    @property
+    def display_filter(self) -> str:
+        return (
+            "ngap.WriteReplaceWarningRequest_element"
+            " || ngap.InitialUEMessage_element"
+            " || ngap.UEContextReleaseComplete_element"
+        )
+
+    def process(self, packet) -> None:
+        if packet.ngap.get_field("ngap.WriteReplaceWarningRequest_element") is not None:
+            if self._active_ran_ue_ngap_ids:
+                self._count += 1
+            return
+        ran_ue_ngap_id = _ran_ue_ngap_id(packet)
+        if ran_ue_ngap_id is None:
+            return
+        if packet.ngap.get_field("ngap.UEContextReleaseComplete_element") is not None:
+            self._active_ran_ue_ngap_ids.discard(ran_ue_ngap_id)
+        else:
+            self._active_ran_ue_ngap_ids.add(ran_ue_ngap_id)
+
+    def report(self) -> Metrics:
+        return Metrics(cu_cp=CuCpMetrics(nof_write_replace_warning_request_ue_connected=self._count))
+
+
 class WriteReplaceWarningResponseAnalyzer(PcapAnalyzer):
     """
     Counts NGAP Write-Replace Warning Response messages.

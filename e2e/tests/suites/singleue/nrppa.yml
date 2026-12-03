@@ -1,6 +1,10 @@
 # SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
 # SPDX-License-Identifier: BSD-3-Clause-Open-MPI
 
+# The sim_events of the core (nrppa_trigger_meas.cfg, lpp_trigger_location.cfg) fire at a fixed time from the core start,
+# so the gNB and the core run with the same time_multiplier: both clocks advance at the same rate and the wall-clock gap
+# between the core and UE starts shrinks by that factor.
+
 # Power-based NRPPa
 position_power: &base_config
   template: ue_simulator.test_gnb
@@ -18,8 +22,11 @@ position_power: &base_config
     config: [cu_cp.yml, du.yml, 2cell_intrafreq.yml, tdd_default.yml, sib2345.yml, mac_pcap.yml, nrppa.yml]
     parameters:
       num_cells: 2
+      time_multiplier: &time_multiplier 10
   core:
     config: [baseline.cfg, nrppa_nr_ecid.cfg, nrppa_trigger_meas.cfg]
+    parameters:
+      time_multiplier: *time_multiplier
   feature_ids: [MVP-FUNC-POS-16-1, MVP-FUNC-POS-16-3-a]
   # tc1.17	rc1.13
   criteria:
@@ -42,6 +49,8 @@ position_time:
   feature_ids: [MVP-FUNC-POS-16-3-b]
   core:
     config: [baseline.cfg, nrppa_nr_tdoa.cfg, nrppa_trigger_meas.cfg]
+    parameters:
+      time_multiplier: *time_multiplier
   markers: [xfail]
 
 # DL-PRS based NR DL-TDOA over LPP
@@ -61,8 +70,11 @@ position_dl_tdoa:
     config: [cu_cp.yml, du.yml, 2cell_intrafreq_prs.yml, tdd_default.yml, sib2345.yml, mac_pcap.yml, nrppa.yml]
     parameters:
       num_cells: 2
+      time_multiplier: *time_multiplier
   core:
     config: [baseline.cfg, lpp_nr_tdoa.cfg, lpp_trigger_location.cfg]
+    parameters:
+      time_multiplier: *time_multiplier
   criteria:
     du.dl_bitrate_gt: 0
     du.ul_bitrate_gt: 0
@@ -115,10 +127,12 @@ position_angle_on_demand:
       nof_antennas_dl: 2
       nof_antennas_ul: 2
       mac_type: dlt # 2 DL antennas overflow the UDP pcap wrapper
+      time_multiplier: *time_multiplier
   core:
     config: [baseline.cfg, nrppa_nr_ecid.cfg, nrppa_trigger_meas.cfg]
     parameters:
       periodic_meas: false
+      time_multiplier: *time_multiplier
   criteria:
     du.dl_bitrate_gt: 0
     du.ul_bitrate_gt: 0

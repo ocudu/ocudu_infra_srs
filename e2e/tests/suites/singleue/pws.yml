@@ -82,6 +82,10 @@ etws_cmas:
 # over NGAP and is expected to broadcast SIB6/SIB7 with that content. The cell
 # is provisioned for CMAS as well, which is never triggered, so SIB8 must stay
 # off air.
+# The sim_event fires at a fixed time from the core start, so the gNB and the
+# core run with the same time_multiplier: both clocks advance at the same rate
+# and the wall-clock gap between the core and UE starts shrinks by that factor.
+# The ue_connected criteria checks that the warning reached the UE connected.
 etws_mme_triggered:
   template: ue_simulator.test_gnb
   request: zmq_mme
@@ -94,8 +98,12 @@ etws_mme_triggered:
       pws_events: true
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, pws.yml, mac_pcap.yml]
+    parameters:
+      time_multiplier: &time_multiplier 10
   core:
     config: [baseline.cfg, pws_trigger.cfg]
+    parameters:
+      time_multiplier: *time_multiplier
   feature_ids: [MVP-FUNC-SVCS-16-5]
   criteria:
     du.dl_bitrate_gt: 0
@@ -112,6 +120,7 @@ etws_mme_triggered:
     all.warnings_le: 0
     cu_cp.nof_write_replace_warning_request_ge: 1
     cu_cp.nof_write_replace_warning_response_ge: 1
+    cu_cp.nof_write_replace_warning_request_ue_connected_ge: 1
     du.nof_sib6_ge: 1
     du.nof_sib7_ge: 1
     du.nof_sib8_le: 0
@@ -121,8 +130,9 @@ etws_mme_triggered:
 # E2E-Test TC 8.8), instead of statically configuring the warning content at
 # the gNB. Mid-session, the AMF sends a Write-Replace Warning Request over
 # NGAP (pws_write sim_event on the pre-configured pws_msgs entry in
-# pws_trigger.cfg), as a real Cell Broadcast Centre would; the gNB acks it
-# over NGAP and is expected to broadcast SIB6/SIB7 with that content.
+# pws_trigger_long.cfg), as a real Cell Broadcast Centre would; the gNB acks
+# it over NGAP and is expected to broadcast SIB6/SIB7 with that content. Same
+# time_multiplier as etws_mme_triggered.
 etws_mme_triggered_long:
   template: ue_simulator.test_gnb
   request: zmq_mme
@@ -135,8 +145,12 @@ etws_mme_triggered_long:
       pws_events: true
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, pws.yml, mac_pcap.yml]
+    parameters:
+      time_multiplier: *time_multiplier
   core:
     config: [baseline.cfg, pws_trigger_long.cfg]
+    parameters:
+      time_multiplier: *time_multiplier
   feature_ids: [MVP-FUNC-SVCS-16-5]
   criteria:
     du.dl_bitrate_gt: 0
@@ -153,6 +167,7 @@ etws_mme_triggered_long:
     all.warnings_le: 0
     cu_cp.nof_write_replace_warning_request_ge: 1
     cu_cp.nof_write_replace_warning_response_ge: 1
+    cu_cp.nof_write_replace_warning_request_ue_connected_ge: 1
     du.nof_sib6_ge: 1
     du.nof_sib7_ge: 1
     du.nof_sib8_le: 0
@@ -165,7 +180,8 @@ etws_mme_triggered_long:
 # would; the gNB acks it over NGAP and is expected to broadcast SIB8 with
 # that content. Unlike ETWS, CMAS has no primary/secondary split, so only
 # SIB8 is expected. The cell is provisioned for ETWS as well, which is never
-# triggered, so SIB6 and SIB7 must stay off air.
+# triggered, so SIB6 and SIB7 must stay off air. Same time_multiplier as
+# etws_mme_triggered.
 cmas_mme_triggered:
   template: ue_simulator.test_gnb
   request: zmq_mme
@@ -178,8 +194,12 @@ cmas_mme_triggered:
       pws_events: true
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, pws.yml, mac_pcap.yml]
+    parameters:
+      time_multiplier: *time_multiplier
   core:
     config: [baseline.cfg, pws_trigger_cmas.cfg]
+    parameters:
+      time_multiplier: *time_multiplier
   feature_ids: [MVP-FUNC-SVCS-16-5]
   criteria:
     du.dl_bitrate_gt: 0
@@ -196,6 +216,7 @@ cmas_mme_triggered:
     all.warnings_le: 0
     cu_cp.nof_write_replace_warning_request_ge: 1
     cu_cp.nof_write_replace_warning_response_ge: 1
+    cu_cp.nof_write_replace_warning_request_ue_connected_ge: 1
     du.nof_sib8_ge: 1
     du.nof_sib6_le: 0
     du.nof_sib7_le: 0
@@ -208,7 +229,9 @@ cmas_mme_triggered:
 # (inactivity_timer.yml) releases the UE to RRC_IDLE well before the AMF
 # sends the Write-Replace Warning Request at t=13s (pws_trigger.cfg); the
 # gNB must then page the UE so it wakes up and re-acquires SIB6/SIB7 to
-# receive the warning.
+# receive the warning. Same time_multiplier as etws_mme_triggered, so the
+# t=13s of the core lands after the release. The ue_connected criteria checks
+# that the warning reached the UE idle.
 etws_mme_triggered_rrc_idle:
   template: ue_simulator.test_gnb
   request: zmq_mme
@@ -221,8 +244,12 @@ etws_mme_triggered_rrc_idle:
       pws_events: true
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, pws.yml, inactivity_timer.yml, mac_pcap.yml]
+    parameters:
+      time_multiplier: *time_multiplier
   core:
     config: [baseline.cfg, pws_trigger.cfg]
+    parameters:
+      time_multiplier: *time_multiplier
   feature_ids: [MVP-FUNC-SVCS-16-5]
   criteria:
     du.nof_ko_dl_le: 0
@@ -237,6 +264,7 @@ etws_mme_triggered_rrc_idle:
     all.warnings_le: 0
     cu_cp.nof_write_replace_warning_request_ge: 1
     cu_cp.nof_write_replace_warning_response_ge: 1
+    cu_cp.nof_write_replace_warning_request_ue_connected_eq: 0
     du.nof_sib6_ge: 1
     du.nof_sib7_ge: 1
     du.nof_sib8_le: 0
@@ -258,8 +286,12 @@ cmas_mme_triggered_rrc_idle:
       pws_events: true
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, pws.yml, inactivity_timer.yml, mac_pcap.yml]
+    parameters:
+      time_multiplier: *time_multiplier
   core:
     config: [baseline.cfg, pws_trigger_cmas.cfg]
+    parameters:
+      time_multiplier: *time_multiplier
   feature_ids: [MVP-FUNC-SVCS-16-5]
   criteria:
     du.nof_ko_dl_le: 0
@@ -274,6 +306,7 @@ cmas_mme_triggered_rrc_idle:
     all.warnings_le: 0
     cu_cp.nof_write_replace_warning_request_ge: 1
     cu_cp.nof_write_replace_warning_response_ge: 1
+    cu_cp.nof_write_replace_warning_request_ue_connected_eq: 0
     du.nof_sib8_ge: 1
     du.nof_sib6_le: 0
     du.nof_sib7_le: 0

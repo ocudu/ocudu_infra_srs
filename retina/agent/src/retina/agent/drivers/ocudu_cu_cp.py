@@ -46,6 +46,7 @@ from retina.agent.features.pcap.ngap import (
     TrpInformationRequestAnalyzer,
     TrpInformationResponseAnalyzer,
     WriteReplaceWarningRequestAnalyzer,
+    WriteReplaceWarningRequestUeConnectedAnalyzer,
     WriteReplaceWarningResponseAnalyzer,
 )
 from retina.agent.features.pcap.xnap import (
@@ -67,6 +68,7 @@ _NGAP_PCAP_ANALYZER_ARRAY = (
     TrpInformationResponseAnalyzer,
     NrDlTdoaMeasurementAnalyzer,
     WriteReplaceWarningRequestAnalyzer,
+    WriteReplaceWarningRequestUeConnectedAnalyzer,
     WriteReplaceWarningResponseAnalyzer,
     RegistrationAcceptPerAmfAnalyzer,
     ServiceAcceptPerAmfAnalyzer,
