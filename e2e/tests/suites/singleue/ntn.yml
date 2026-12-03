@@ -178,6 +178,7 @@ leo_band_256_bw_5_fl_false_ping:
       ul_harq_disabled: false
       cell_specific_koffset: 8
       ta_meas_slot_prohibit_period: 18
+      ta_meas_slot_period: 80
       propagator_type: keplerian
       eccentricity: 0.00119596362232265
       inclination: 0.9295784053909042
@@ -212,6 +213,7 @@ leo_band_256_bw_5_fl_true_ping:
       ul_harq_disabled: false
       cell_specific_koffset: 16
       ta_meas_slot_prohibit_period: 26
+      ta_meas_slot_period: 80
       propagator_type: keplerian
       gw_altitude: 1.0
       gw_latitude: 7.853127063969279
@@ -250,6 +252,7 @@ leo_band_256_bw_5_fl_false_ue_koffset_ping:
       ul_harq_disabled: false
       cell_specific_koffset: 20
       ta_meas_slot_prohibit_period: 30
+      ta_meas_slot_period: 80
       propagator_type: keplerian
       # The satellite moves on the wall clock, while an unthrottled ZMQ run burns through the traffic at about
       # nine times real time, which would leave the pass barely 12s to travel and the round trip half a
@@ -611,6 +614,7 @@ leo_fl_true_kmac_iperf:
       cell_specific_koffset: 15
       k_mac: 3
       ta_meas_slot_prohibit_period: 26
+      ta_meas_slot_period: 80
       propagator_type: keplerian
       gw_altitude: 1.0
       gw_latitude: 7.853127063969279
