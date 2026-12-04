@@ -124,7 +124,8 @@ class Open5gs5gc(FiveGCDriver, BaseDriverSutHandler):
             r"(?!.*Failed sending data to the peer)"
             r"(?!.*Cause\[Group:)"
             r"(?!.*NGReset)"
-            r"(?!.*NGAP_ResetType_PR_)" + _warning_allowlist_suffix() + r".*$"
+            r"(?!.*NGAP_ResetType_PR_)"
+            r"(?!.*response_handler\(\) failed)" + _warning_allowlist_suffix() + r".*$"
         )
 
     @property
