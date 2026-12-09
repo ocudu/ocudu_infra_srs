@@ -31,10 +31,24 @@ for ((SUBNET = 0; SUBNET < NUM_SUBNETS; SUBNET++)); do
     ip addr add "$TUN_IP_PREFIX.$SUBNET.1/$TUN_MASK" dev ogstun 2>/dev/null || true
 
     # Redirect traffic to ogstun interface & route via subnet ip (to reach IPs from outside of the container)
-    iptables -t nat -A POSTROUTING -s "$TUN_IP_PREFIX.$SUBNET.0/$TUN_MASK" ! -o ogstun -j MASQUERADE 2>/dev/null || true
-    iptables -A INPUT -i ogstun -j ACCEPT 2>/dev/null || true
+    rule=(POSTROUTING -s "$TUN_IP_PREFIX.$SUBNET.0/$TUN_MASK" ! -o ogstun -j MASQUERADE)
+    iptables -w 5 -t nat -C "${rule[@]}" 2>/dev/null || iptables -w 5 -t nat -A "${rule[@]}" 2>/dev/null || true
 done
+rule=(INPUT -i ogstun -j ACCEPT)
+iptables -w 5 -C "${rule[@]}" 2>/dev/null || iptables -w 5 -A "${rule[@]}" 2>/dev/null || true
 ip link set ogstun up >/dev/null 2>&1
+
+# Block UE traffic to the Internet: only private (RFC1918) destinations are forwarded
+#####################################################################################
+UE_EGRESS_CHAIN=RETINA_UE_EGRESS
+iptables -w 5 -N "$UE_EGRESS_CHAIN" 2>/dev/null || true
+iptables -w 5 -F "$UE_EGRESS_CHAIN"
+for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
+    iptables -w 5 -A "$UE_EGRESS_CHAIN" -d "$net" -j RETURN
+done
+iptables -w 5 -A "$UE_EGRESS_CHAIN" -j DROP
+rule=(FORWARD -i ogstun ! -o ogstun -j "$UE_EGRESS_CHAIN")
+iptables -w 5 -C "${rule[@]}" 2>/dev/null || iptables -w 5 -I "${rule[@]}"
 
 # run mongodb
 #############

@@ -123,8 +123,7 @@ smf:
   session:
     - subnet: {{tun_subnet}}/16
   dns:
-    - 8.8.8.8
-    - 8.8.4.4
+    - {{tun_subnet}}
   mtu: 1400
   freeDiameter:
     identity: smf.localdomain

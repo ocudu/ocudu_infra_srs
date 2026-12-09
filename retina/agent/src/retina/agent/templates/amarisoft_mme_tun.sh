@@ -11,6 +11,9 @@ index="$2"      # Network index (PDN index)
 apn="$3"        # Access point name
 type="$4"       # ipv4 or ipv6
 
+# Filter chain applied to traffic forwarded from the UE tun interfaces
+UE_EGRESS_CHAIN=RETINA_UE_EGRESS
+
 if [ "$type" = "ipv4" ] ; then
 
     ifaddr="$5" # Interface address
@@ -47,6 +50,16 @@ if [ "$type" = "ipv4" ] ; then
         iptables -w 5 -I INPUT -i ${ifname} -j ACCEPT 2>/dev/null || true
     fi
 
+    # Block UE traffic to the Internet: only private (RFC1918) destinations are forwarded
+    iptables -w 5 -N "$UE_EGRESS_CHAIN" 2>/dev/null || true
+    iptables -w 5 -F "$UE_EGRESS_CHAIN"
+    for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
+        iptables -w 5 -A "$UE_EGRESS_CHAIN" -d "$net" -j RETURN
+    done
+    iptables -w 5 -A "$UE_EGRESS_CHAIN" -j DROP
+    rule=(FORWARD -i "$ifname" ! -o "$ifname" -j "$UE_EGRESS_CHAIN")
+    iptables -w 5 -C "${rule[@]}" 2>/dev/null || iptables -w 5 -I "${rule[@]}"
+
     # IPv6 is always disabled after ipv4
     echo '1' > /proc/sys/net/ipv6/conf/"$ifname"/disable_ipv6 2>/dev/null || sysctl -w net.ipv6.conf."$ifname".disable_ipv6=1 2>/dev/null || true
 
@@ -79,6 +92,11 @@ else
     if [ "$ipt" = "" ] ; then
         ip6tables -w 5 -I INPUT -i ${ifname} -j ACCEPT
     fi
+
+    # Our network does not use IPv6: UEs may only reach the core itself (INPUT, e.g. IMS),
+    # any IPv6 traffic forwarded from the UE is dropped
+    rule=(FORWARD -i "$ifname" -j DROP)
+    ip6tables -w 5 -C "${rule[@]}" 2>/dev/null || ip6tables -w 5 -I "${rule[@]}"
 fi
 
 echo "*** Configuration for pdn '$apn' on ${ifname}, $ifaddr/$mask DONE"
