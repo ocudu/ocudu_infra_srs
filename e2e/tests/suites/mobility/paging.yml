@@ -208,7 +208,7 @@ rrc_inactive_mt_multi_rt:
   <<: *rrc_inactive_mt_multi
   request: s72
   gnb:
-    config: *rrc_inactive_gnb_config
+    config: [cu_cp.yml, du.yml, tdd_default.yml, rrc_inactive.yml, mac_pcap.yml, ofh_busy_waiting.yml]
   core:
     config: *core_config
 
