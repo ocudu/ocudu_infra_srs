@@ -9,9 +9,9 @@
   nof_ports: 64
   requirements:
     cpu:
-      requests: 15%
+      requests: 40%
     memory:
-      requests: 15%
+      requests: 40%
     ephemeral-storage:
       requests: "6G"
   resources:
@@ -31,9 +31,9 @@
   image: ${RETINA_REGISTRY_URI}/ocudu:${RETINA_VERSION}
   requirements:
     cpu:
-      requests: 15%
+      requests: 40%
     memory:
-      requests: 15%
+      requests: 40%
     ephemeral-storage:
       requests: "6G"
   resources:
@@ -53,9 +53,9 @@
   image: ${RETINA_REGISTRY_URI}/amarisoft5gc:${RETINA_VERSION}
   requirements:
     cpu:
-      requests: 10%
+      requests: 20%
     memory:
-      requests: 10%
+      requests: 20%
     ephemeral-storage:
       requests: 6G
   resources:
