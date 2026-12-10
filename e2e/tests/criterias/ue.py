@@ -82,6 +82,15 @@ class nof_prach_sent_eq(UeCriteria):
         return sum(s.GetMetrics(Empty()).aggregate.nof_prach_sent for s in self._stub_array)
 
 
+class nof_prach_sent_le(UeCriteria):
+    """UE PRACH Transmissions"""
+
+    operator_method = operator.le
+
+    def callback(self) -> int:
+        return sum(s.GetMetrics(Empty()).aggregate.nof_prach_sent for s in self._stub_array)
+
+
 class nof_etws_msg_received_ge(UeCriteria):
     """ETWS Secondary Message Received"""
 
