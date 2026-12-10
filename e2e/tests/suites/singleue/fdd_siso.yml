@@ -81,6 +81,7 @@ prach_config_0_fdd:
 # FDD 50 MHz with PRACH format 1
 prach_config_1_fdd:
   <<: *base_config
+  markers: [asan, tsan]
   gnb:
     config: [cu_cp.yml, du.yml, prach_config.yml, mac_pcap.yml]
     parameters:

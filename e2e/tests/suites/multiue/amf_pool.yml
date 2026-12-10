@@ -74,6 +74,7 @@ capacity: &base_config
 # that both AMFs get UEs. With 12 UEs, one AMF gets no UE in about 0.05% of the runs.
 intra_cu_ho:
   <<: *base_config
+  markers: [asan, tsan]
   ue_sim:
     config: [2cell_intrafreq_chsim.cfg, amf_pool.cfg]
     parameters:

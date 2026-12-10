@@ -54,6 +54,7 @@ mimo_2x2_aperiodic_csi:
 # TDD MIMO 4x4 configuration test
 mimo_4x4:
   <<: *base_config
+  markers: [asan, tsan]
   ue_sim:
     config: [1cell.cfg, udp_singleue.cfg]
     parameters:

@@ -61,6 +61,30 @@ intra_ru_ho:
     TESTBED: dynamic
     MARKERS: "(zmq or test_mode_ue) and not weekly"
 
+"intra_ru_ho: [asan]":
+  stage: mobility
+  extends: .functional_asan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "mobility.intra_ru_ho."
+    TESTBED: dynamic
+    MARKERS: "zmq and asan and not weekly"
+
+"intra_ru_ho: [tsan]":
+  stage: mobility
+  extends: .functional_tsan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "mobility.intra_ru_ho."
+    TESTBED: dynamic
+    MARKERS: "zmq and tsan and not weekly"
+
 paging:
   stage: mobility
   extends: .functional_e2e
@@ -84,6 +108,30 @@ reestablishment:
     KEYWORDS: "mobility.reestablishment."
     TESTBED: dynamic
     MARKERS: "(zmq or test_mode_ue) and not weekly"
+
+"reestablishment: [asan]":
+  stage: mobility
+  extends: .functional_asan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "mobility.reestablishment."
+    TESTBED: dynamic
+    MARKERS: "zmq and asan and not weekly"
+
+"reestablishment: [tsan]":
+  stage: mobility
+  extends: .functional_tsan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "mobility.reestablishment."
+    TESTBED: dynamic
+    MARKERS: "zmq and tsan and not weekly"
 
 xn_ue_context_retrieval:
   stage: mobility
@@ -109,6 +157,30 @@ amf_pool:
     TESTBED: dynamic
     MARKERS: "(zmq or test_mode_ue) and not weekly"
 
+"amf_pool: [asan]":
+  stage: multiue
+  extends: .functional_asan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "multiue.amf_pool."
+    TESTBED: dynamic
+    MARKERS: "zmq and asan and not weekly"
+
+"amf_pool: [tsan]":
+  stage: multiue
+  extends: .functional_tsan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "multiue.amf_pool."
+    TESTBED: dynamic
+    MARKERS: "zmq and tsan and not weekly"
+
 cplane_traffic_load:
   stage: multiue
   extends: .functional_e2e
@@ -132,6 +204,30 @@ mobility:
     KEYWORDS: "multiue.mobility."
     TESTBED: dynamic
     MARKERS: "(zmq or test_mode_ue) and not weekly"
+
+"mobility: [asan]":
+  stage: multiue
+  extends: .functional_asan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "multiue.mobility."
+    TESTBED: dynamic
+    MARKERS: "zmq and asan and not weekly"
+
+"mobility: [tsan]":
+  stage: multiue
+  extends: .functional_tsan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "multiue.mobility."
+    TESTBED: dynamic
+    MARKERS: "zmq and tsan and not weekly"
 
 qos:
   stage: multiue
@@ -217,6 +313,30 @@ attach:
     TESTBED: dynamic
     MARKERS: "(zmq or test_mode_ue) and not weekly"
 
+"attach: [asan]":
+  stage: redcap
+  extends: .functional_asan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "redcap.attach."
+    TESTBED: dynamic
+    MARKERS: "zmq and asan and not weekly"
+
+"attach: [tsan]":
+  stage: redcap
+  extends: .functional_tsan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "redcap.attach."
+    TESTBED: dynamic
+    MARKERS: "zmq and tsan and not weekly"
+
 handover:
   stage: redcap
   extends: .functional_e2e
@@ -265,6 +385,30 @@ configured_grant:
     TESTBED: dynamic
     MARKERS: "(zmq or test_mode_ue) and not weekly"
 
+"configured_grant: [asan]":
+  stage: singleue
+  extends: .functional_asan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.configured_grant."
+    TESTBED: dynamic
+    MARKERS: "zmq and asan and not weekly"
+
+"configured_grant: [tsan]":
+  stage: singleue
+  extends: .functional_tsan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.configured_grant."
+    TESTBED: dynamic
+    MARKERS: "zmq and tsan and not weekly"
+
 drb_triggered_ul_grant:
   stage: singleue
   extends: .functional_e2e
@@ -289,6 +433,30 @@ emergency_call:
     TESTBED: dynamic
     MARKERS: "(zmq or test_mode_ue) and not weekly"
 
+"emergency_call: [asan]":
+  stage: singleue
+  extends: .functional_asan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.emergency_call."
+    TESTBED: dynamic
+    MARKERS: "zmq and asan and not weekly"
+
+"emergency_call: [tsan]":
+  stage: singleue
+  extends: .functional_tsan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.emergency_call."
+    TESTBED: dynamic
+    MARKERS: "zmq and tsan and not weekly"
+
 fdd_siso:
   stage: singleue
   extends: .functional_e2e
@@ -301,6 +469,30 @@ fdd_siso:
     TESTBED: dynamic
     MARKERS: "(zmq or test_mode_ue) and not weekly"
 
+"fdd_siso: [asan]":
+  stage: singleue
+  extends: .functional_asan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.fdd_siso."
+    TESTBED: dynamic
+    MARKERS: "zmq and asan and not weekly"
+
+"fdd_siso: [tsan]":
+  stage: singleue
+  extends: .functional_tsan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.fdd_siso."
+    TESTBED: dynamic
+    MARKERS: "zmq and tsan and not weekly"
+
 gbr_vonr:
   stage: singleue
   extends: .functional_e2e
@@ -312,6 +504,30 @@ gbr_vonr:
     KEYWORDS: "singleue.gbr_vonr."
     TESTBED: dynamic
     MARKERS: "(zmq or test_mode_ue) and not weekly"
+
+"gbr_vonr: [asan]":
+  stage: singleue
+  extends: .functional_asan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.gbr_vonr."
+    TESTBED: dynamic
+    MARKERS: "zmq and asan and not weekly"
+
+"gbr_vonr: [tsan]":
+  stage: singleue
+  extends: .functional_tsan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.gbr_vonr."
+    TESTBED: dynamic
+    MARKERS: "zmq and tsan and not weekly"
 
 mocn:
   stage: singleue
@@ -385,6 +601,30 @@ pws:
     TESTBED: dynamic
     MARKERS: "(zmq or test_mode_ue) and not weekly"
 
+"pws: [asan]":
+  stage: singleue
+  extends: .functional_asan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.pws."
+    TESTBED: dynamic
+    MARKERS: "zmq and asan and not weekly"
+
+"pws: [tsan]":
+  stage: singleue
+  extends: .functional_tsan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.pws."
+    TESTBED: dynamic
+    MARKERS: "zmq and tsan and not weekly"
+
 qos_two_drb:
   stage: singleue
   extends: .functional_e2e
@@ -421,6 +661,30 @@ security:
     TESTBED: dynamic
     MARKERS: "(zmq or test_mode_ue) and not weekly"
 
+"security: [asan]":
+  stage: singleue
+  extends: .functional_asan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.security."
+    TESTBED: dynamic
+    MARKERS: "zmq and asan and not weekly"
+
+"security: [tsan]":
+  stage: singleue
+  extends: .functional_tsan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.security."
+    TESTBED: dynamic
+    MARKERS: "zmq and tsan and not weekly"
+
 slicing:
   stage: singleue
   extends: .functional_e2e
@@ -433,6 +697,30 @@ slicing:
     TESTBED: dynamic
     MARKERS: "(zmq or test_mode_ue) and not weekly"
 
+"slicing: [asan]":
+  stage: singleue
+  extends: .functional_asan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.slicing."
+    TESTBED: dynamic
+    MARKERS: "zmq and asan and not weekly"
+
+"slicing: [tsan]":
+  stage: singleue
+  extends: .functional_tsan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.slicing."
+    TESTBED: dynamic
+    MARKERS: "zmq and tsan and not weekly"
+
 tdd_mimo:
   stage: singleue
   extends: .functional_e2e
@@ -444,6 +732,30 @@ tdd_mimo:
     KEYWORDS: "singleue.tdd_mimo."
     TESTBED: dynamic
     MARKERS: "(zmq or test_mode_ue) and not weekly"
+
+"tdd_mimo: [asan]":
+  stage: singleue
+  extends: .functional_asan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.tdd_mimo."
+    TESTBED: dynamic
+    MARKERS: "zmq and asan and not weekly"
+
+"tdd_mimo: [tsan]":
+  stage: singleue
+  extends: .functional_tsan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.tdd_mimo."
+    TESTBED: dynamic
+    MARKERS: "zmq and tsan and not weekly"
 
 tdd_siso:
   stage: singleue
@@ -492,3 +804,27 @@ tti_bundling_repetitions:
     KEYWORDS: "singleue.tti_bundling_repetitions."
     TESTBED: dynamic
     MARKERS: "(zmq or test_mode_ue) and not weekly"
+
+"tti_bundling_repetitions: [asan]":
+  stage: singleue
+  extends: .functional_asan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.tti_bundling_repetitions."
+    TESTBED: dynamic
+    MARKERS: "zmq and asan and not weekly"
+
+"tti_bundling_repetitions: [tsan]":
+  stage: singleue
+  extends: .functional_tsan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.tti_bundling_repetitions."
+    TESTBED: dynamic
+    MARKERS: "zmq and tsan and not weekly"

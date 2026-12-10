@@ -39,6 +39,7 @@ baseline_gnb: &base_config
 
 # E1 and F1 interfaces. Separated CU-UP, CU-CP and DU
 baseline_cu_du:
+  markers: [asan, tsan]
   template: ue_simulator.test_cucp_cuup
   request: zmq_cucp_cuup
   ue_sim:

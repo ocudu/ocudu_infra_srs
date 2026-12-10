@@ -3,6 +3,7 @@
 
 # GBR bearer, VoNR 5QI and ROHC test
 baseline:
+  markers: [asan, tsan]
   template: ue_simulator.test_gnb
   request: zmq_mme
   ue_sim:

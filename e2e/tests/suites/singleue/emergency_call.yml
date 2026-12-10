@@ -10,6 +10,7 @@
 # many UEs; this functional variant checks correct emergency bearer establishment
 # and priority handling with a single UE and light background traffic.
 baseline:
+  markers: [asan, tsan]
   template: ue_simulator.test_gnb
   request: zmq_mme
   ue_sim:

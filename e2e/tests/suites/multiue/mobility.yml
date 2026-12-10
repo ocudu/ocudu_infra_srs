@@ -126,6 +126,7 @@ inter_cu_ho:
 # Multiple UEs doing Reestablishments
 reestablishment:
   <<: *base_config
+  markers: [asan, tsan]
   ue_sim:
     config: [1cell_chsim.cfg, reestablishment.cfg]
     parameters:

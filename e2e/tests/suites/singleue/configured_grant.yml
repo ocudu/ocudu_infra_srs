@@ -44,6 +44,7 @@ type1: &base_config
 
 type2:
   <<: *base_config
+  markers: [asan, tsan]
   gnb:
     config: [cu_cp.yml, du.yml, tdd_72.yml, cg_type2.yml, mac_pcap.yml]
     parameters:

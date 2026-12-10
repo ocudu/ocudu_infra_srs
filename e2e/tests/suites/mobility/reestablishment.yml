@@ -3,6 +3,7 @@
 
 # Intra-RU Reestablishment test (same cell)
 intra_ru: &base_config
+  markers: [asan, tsan]
   template: ue_simulator.test_gnb
   request: zmq_mme
   ue_sim:

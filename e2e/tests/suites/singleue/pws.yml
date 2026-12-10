@@ -9,6 +9,7 @@
 # (SIB7). Verifies both are actually transmitted, and that the cell remains
 # stable throughout.
 etws:
+  markers: [asan, tsan]
   template: ue_simulator.test_gnb
   request: zmq_mme
   ue_sim:

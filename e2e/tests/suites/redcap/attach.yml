@@ -50,6 +50,7 @@ bw_10: &base_config
 # The same, on an n78 cell at 20 MHz, which is the widest carrier RedCap is admitted on
 bw_20:
   <<: *base_config
+  markers: [asan, tsan]
   ue_sim:
     config: [1cell.cfg, udp_singleue.cfg]
     parameters:
