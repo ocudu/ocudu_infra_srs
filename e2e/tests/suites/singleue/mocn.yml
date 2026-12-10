@@ -3,6 +3,7 @@
 
 # MOCN test
 mocn: &base_config
+  markers: [asan, tsan]
   template: mocn.test
   request: zmq_2mme
   ue:
@@ -38,6 +39,7 @@ mocn: &base_config
 # MORAN test
 moran:
   <<: *base_config
+  markers: []
   ue:
     config: [2cell_intrafreq.cfg, moran.cfg]
     parameters:

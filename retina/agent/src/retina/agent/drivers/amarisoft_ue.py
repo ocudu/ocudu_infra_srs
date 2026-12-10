@@ -783,6 +783,7 @@ class AmarisoftUe(UEDriver, AmarisoftUeBase):
             # Stop() already cleared _subscriber_client_dict, so per-UE
             # attribution is gone; fall back to the snapshot taken at Stop()
             # time, same as the "stats"-derived aggregate above does.
+            # The launcher relies on this: it queries one stub per agent (_one_stub_per_agent).
             self._add_ue_metrics(metrics, ue_ids=None, pws_counts=self._pws_msg_counts_snapshot)
         return metrics
 

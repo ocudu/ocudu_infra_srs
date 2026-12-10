@@ -6,6 +6,7 @@ Fixtures to use from tests
 """
 
 import logging
+import re
 from contextlib import suppress
 from pathlib import Path
 from typing import Callable, Dict, Generator, Optional, Tuple
@@ -132,6 +133,22 @@ def retina_data(
         )
 
 
+def _one_stub_per_agent(manager: RetinaTestManager, stub_array: Tuple[UEClient, ...]) -> Tuple[UEClient, ...]:
+    """
+    Keep the first stub of each UE agent. After Stop, stubs of the same agent (nof_ports > 1) report the same UEs.
+    The ports of an agent are named <name>-<N>; the address alone is shared by all agents outside the cluster.
+    """
+    node_array = tuple(manager.get_testbed_info().get("ue", {}).items())[: len(stub_array)]
+    seen_agent = set()
+    unique_stub_array = []
+    for stub, (name, node) in zip(stub_array, node_array):
+        agent = (node.address, re.sub(r"-\d+$", "", name))
+        if agent not in seen_agent:
+            seen_agent.add(agent)
+            unique_stub_array.append(stub)
+    return tuple(unique_stub_array)
+
+
 @pytest.fixture
 def ue_multiple(
     retina_manager: RetinaTestManager, retina_data: RetinaTestData, criteria: CriteriaTable
@@ -143,8 +160,9 @@ def ue_multiple(
 
     def _factory(count: int) -> Tuple[UEClient, ...]:
         stub_array = tuple(retina_manager.get_ue(index) for index in range(count))
+        criteria_stub_array = _one_stub_per_agent(retina_manager, stub_array)
         for cls in UeCriteria.subclasses:
-            cls(criteria, stub_array)
+            cls(criteria, criteria_stub_array)
         created.append(stub_array)
         return stub_array
 

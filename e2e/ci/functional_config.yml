@@ -541,6 +541,30 @@ mocn:
     TESTBED: dynamic
     MARKERS: "(zmq or test_mode_ue) and not weekly"
 
+"mocn: [asan]":
+  stage: singleue
+  extends: .functional_asan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.mocn."
+    TESTBED: dynamic
+    MARKERS: "zmq and asan and not weekly"
+
+"mocn: [tsan]":
+  stage: singleue
+  extends: .functional_tsan_e2e
+  rules:
+    - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^functional/
+    - when: manual
+      allow_failure: true
+  variables:
+    KEYWORDS: "singleue.mocn."
+    TESTBED: dynamic
+    MARKERS: "zmq and tsan and not weekly"
+
 nrppa:
   stage: singleue
   extends: .functional_e2e
