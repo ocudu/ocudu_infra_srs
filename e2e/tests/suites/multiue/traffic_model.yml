@@ -55,6 +55,11 @@ tdd_dl_heavy: &base_config
         pusch_dec_max_iterations: 2
         discard_timer: -1
         pusch_max_ue_mcs: 20 # reduce the load in PUSCH decoding
+        warning_allowlist: # HO failures and RA collisions due to PRACH contention
+          - reest_cause=ho_fail
+          - Discarding Msg3 HARQ process
+          - "Discarding UL HARQ. Cause: Timeout was reached"
+          - UL HARQ process is not expecting CRC
       prach_config_index: 7
       zero_correlation_zone: 1
       min_k1_k2: 2
@@ -73,7 +78,7 @@ tdd_dl_heavy: &base_config
       du.nof_error_indications_le: 0
       du.nof_ues_at_stop_eq: 0
       all.errors_le: 0
-      all.warnings_le: 10 # accept some HO failures due to PRACH contention
+      all.warnings_le: 0
     core.nof_pdu_session_establishment_accept_eq: &nof_ue_attaches 1700
     ue.nof_handovers_ge: &nof_handovers 2000
     core.nof_ng_paging_ge: &nof_ng_paging 800
@@ -110,6 +115,8 @@ tdd_dl_heavy_rt:
       num_cells: 2
       nof_antennas_dl: 4
       nof_antennas_ul: 1
+      nb_threads_dl: 4 # per cell
+      nb_threads_ul: 1
       log_level: warning
   gnb:
     config: [cu_cp.yml, du.yml, vonr_qos.yml, 2cell_intrafreq.yml, mobility.yml, tdd_72.yml, prach_config.yml, 1000ue.yml, inactivity_timer.yml, cfra_ho.yml, du_perf.yml]
