@@ -122,8 +122,9 @@ smf:
         port: 9090
   session:
     - subnet: {{tun_subnet}}/16
+  # Mandatory in Open5GS. Loopback: UEs never get a DNS server, inside or outside the network
   dns:
-    - {{tun_subnet}}
+    - 127.0.0.1
   mtu: 1400
   freeDiameter:
     identity: smf.localdomain
