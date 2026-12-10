@@ -122,6 +122,7 @@ class Open5gs5gc(FiveGCDriver, BaseDriverSutHandler):
             r"(?!.*Could not connect to server)"
             r"(?!.*ogs_sbi_client_handler\(\) failed)"
             r"(?!.*Failed sending data to the peer)"
+            r"(?!.*Failure when receiving data from the peer)"
             r"(?!.*Cause\[Group:)"
             r"(?!.*NGReset)"
             r"(?!.*NGAP_ResetType_PR_)"
