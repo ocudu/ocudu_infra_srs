@@ -165,8 +165,8 @@ cots_bw_90_udp_downlink: &cots_bw_90_config
     dl_bitrate: 247.0e+6
   request: android_x300
   gnb:
-    config: [cu_cp.yml, du.yml, tdd_default.yml]
-    parameters:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, schedtrace.yml]
+    parameters: &cots_bw_90_gnb_parameters
       gnb_id_bit_length: 22
       time_multiplier: 0.5 # Throttles the DL, so that the SDR does not overflow
       cu_cp_report_period: 5000
@@ -187,6 +187,9 @@ cots_bw_90_udp_downlink: &cots_bw_90_config
 cots_bw_90_udp_uplink:
   <<: *cots_bw_90_config
   template: iperf.test_gnb
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml]
+    parameters: *cots_bw_90_gnb_parameters
   parameters:
     protocol: udp
     direction: uplink
@@ -199,6 +202,9 @@ cots_bw_90_udp_uplink:
 cots_bw_90_udp_bidirectional:
   <<: *cots_bw_90_config
   template: iperf.test_gnb
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml]
+    parameters: *cots_bw_90_gnb_parameters
   parameters:
     protocol: udp
     direction: bidirectional
@@ -211,6 +217,9 @@ cots_bw_90_udp_bidirectional:
 cots_bw_90_tcp_downlink:
   <<: *cots_bw_90_config
   template: iperf.test_gnb
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml]
+    parameters: *cots_bw_90_gnb_parameters
   parameters:
     protocol: tcp
     direction: downlink
@@ -223,6 +232,9 @@ cots_bw_90_tcp_downlink:
 cots_bw_90_tcp_uplink:
   <<: *cots_bw_90_config
   template: iperf.test_gnb
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml]
+    parameters: *cots_bw_90_gnb_parameters
   parameters:
     protocol: tcp
     direction: uplink
@@ -235,6 +247,9 @@ cots_bw_90_tcp_uplink:
 cots_bw_90_tcp_bidirectional:
   <<: *cots_bw_90_config
   template: iperf.test_gnb
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml]
+    parameters: *cots_bw_90_gnb_parameters
   parameters:
     protocol: tcp
     direction: bidirectional
