@@ -7,9 +7,7 @@ Basic Agent Code
 
 import logging
 import os
-import platform
 import re
-import tempfile
 import traceback
 from abc import ABCMeta, abstractmethod
 from contextlib import contextmanager
@@ -38,8 +36,6 @@ class BaseDriver(BaseServicer, metaclass=ABCMeta):
     """
     Basic Agent Code
     """
-
-    RUNTIME_LIBS_FOLDER = "retina-libs"
 
     PING_PACKET_SENT_REGEX = re.compile(r"([0-9]+) packets transmitted")
     PING_PACKAGE_RECEIVED_REGEX = re.compile(r"([0-9]+)\s+((received)|(packets received))")
@@ -258,7 +254,6 @@ class BaseDriver(BaseServicer, metaclass=ABCMeta):
     ################
 
     def GetRetinaInfo(self, request: Empty, context: grpc.ServicerContext) -> RetinaInfo:
-        self._install_runtime_dependencies()
         agent_version = version(retina.agent.__name__)
         sut_version = self._get_sut_version()
 
@@ -267,19 +262,6 @@ class BaseDriver(BaseServicer, metaclass=ABCMeta):
             agent_version=agent_version,
             sut_version=sut_version,
         )
-
-    def _install_runtime_dependencies(self):
-        if platform.system().lower() == "linux" and "ubuntu" in platform.version().lower():
-            lib_folder = Path(tempfile.gettempdir()).joinpath(self.RUNTIME_LIBS_FOLDER)
-            if lib_folder.exists():
-                deb_path_array = tuple(lib_folder.glob("*.deb"))
-                if deb_path_array:
-                    logging.debug("Installing dependencies")
-                    for line in self._executor.run_binary("apt", "update"):
-                        logging.debug(line)
-                    for deb_path in deb_path_array:
-                        for line in self._executor.run_binary("apt", "install", "-y", str(deb_path)):
-                            logging.debug(line)
 
     @abstractmethod
     def _get_sut_version(self) -> str:
