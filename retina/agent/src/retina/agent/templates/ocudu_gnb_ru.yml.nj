@@ -91,8 +91,10 @@ expert_phy:
 ru_ofh:
   t1a_max_cp_dl: 480
   t1a_min_cp_dl: 428
-  t1a_max_cp_ul: 430
-  t1a_min_cp_ul: 370
+  {# lteue does not buffer UL C-Plane messages: if one arrives before the UE starts generating that UL slot
+     (~250 us before the slot under load), it sends an empty UL slot #}
+  t1a_max_cp_ul: 200
+  t1a_min_cp_ul: 150
   t1a_max_up: 470
   t1a_min_up: 250
   ta4_max: 1960
