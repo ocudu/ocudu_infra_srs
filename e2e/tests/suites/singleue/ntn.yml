@@ -7,17 +7,18 @@ geo_band_256_bw_5_fl_false_ping: &base_config
   ue_sim:
     config: [1cell_ntn.cfg, ping.cfg]
     parameters:
-      <<: &base_radio_parameters
-        band: 256
-        bandwidth: 5
-        common_scs: 15
-        dl_nr_arfcn: 437000
-        sample_rate: 5760000
-      <<: &base_ue_parameters
-        ssb_nr_arfcn: 437090
-        ntn_enable: true
-        as_release: 17
-        traffic_duration: 100
+      <<:
+        - &base_radio_parameters
+          band: 256
+          bandwidth: 5
+          common_scs: 15
+          dl_nr_arfcn: 437000
+          sample_rate: 5760000
+        - &base_ue_parameters
+          ssb_nr_arfcn: 437090
+          ntn_enable: true
+          as_release: 17
+          traffic_duration: 100
       satellite: geo
       feeder_link: false
       gp_latitude: -2.32724563
@@ -26,14 +27,15 @@ geo_band_256_bw_5_fl_false_ping: &base_config
   gnb:
     config: [cu_cp.yml, du.yml, cu_cp_ntn.yml, du_ntn.yml]
     parameters:
-      <<: *base_radio_parameters
-      <<: &base_gnb_parameters
-        dl_freq: 2185000000.0
-        ul_freq: 1995000000.0
-        warning_allowlist:
-          - Slot point to time point mapping not available.
-          - "Reference time info: no slot-to-time mapping available, dropping report"
-        ntn_log_level: debug
+      <<:
+        - *base_radio_parameters
+        - &base_gnb_parameters
+          dl_freq: 2185000000.0
+          ul_freq: 1995000000.0
+          warning_allowlist:
+            - Slot point to time point mapping not available.
+            - "Reference time info: no slot-to-time mapping available, dropping report"
+          ntn_log_level: debug
       feeder_link: false
       dl_harq_disabled: false
       ul_harq_disabled: false
@@ -67,8 +69,7 @@ geo_band_256_bw_5_fl_true_ping:
   ue_sim:
     config: [1cell_ntn.cfg, ping.cfg]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_ue_parameters
+      <<: [*base_radio_parameters, *base_ue_parameters]
       satellite: geo
       feeder_link: true
       gp_latitude: -2.327101395
@@ -80,8 +81,7 @@ geo_band_256_bw_5_fl_true_ping:
   gnb:
     config: [cu_cp.yml, du.yml, cu_cp_ntn.yml, du_ntn.yml]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_gnb_parameters
+      <<: [*base_radio_parameters, *base_gnb_parameters]
       feeder_link: true
       dl_harq_disabled: false
       ul_harq_disabled: false
@@ -106,8 +106,7 @@ geo_band_256_bw_5_fl_true_ue_koffset_ping:
   ue_sim:
     config: [1cell_ntn.cfg, ping.cfg]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_ue_parameters
+      <<: [*base_radio_parameters, *base_ue_parameters]
       satellite: geo
       feeder_link: true
       gp_latitude: -2.327101395
@@ -119,8 +118,7 @@ geo_band_256_bw_5_fl_true_ue_koffset_ping:
   gnb:
     config: [cu_cp.yml, du.yml, cu_cp_ntn.yml, du_ntn.yml, mac_pcap.yml]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_gnb_parameters
+      <<: [*base_radio_parameters, *base_gnb_parameters]
       feeder_link: true
       dl_harq_disabled: false
       ul_harq_disabled: false
@@ -161,8 +159,7 @@ leo_band_256_bw_5_fl_false_ping:
   ue_sim:
     config: [1cell_ntn.cfg, ping.cfg]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_ue_parameters
+      <<: [*base_radio_parameters, *base_ue_parameters]
       satellite: leo
       feeder_link: false
       gp_latitude: 7.853110757
@@ -171,8 +168,7 @@ leo_band_256_bw_5_fl_false_ping:
   gnb:
     config: [cu_cp.yml, du.yml, cu_cp_ntn.yml, du_ntn.yml]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_gnb_parameters
+      <<: [*base_radio_parameters, *base_gnb_parameters]
       feeder_link: false
       dl_harq_disabled: false
       ul_harq_disabled: false
@@ -193,8 +189,7 @@ leo_band_256_bw_5_fl_true_ping:
   ue_sim:
     config: [1cell_ntn.cfg, ping.cfg]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_ue_parameters
+      <<: [*base_radio_parameters, *base_ue_parameters]
       satellite: leo
       feeder_link: true
       gp_latitude: 7.853127064
@@ -206,8 +201,7 @@ leo_band_256_bw_5_fl_true_ping:
   gnb:
     config: [cu_cp.yml, du.yml, cu_cp_ntn.yml, du_ntn.yml]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_gnb_parameters
+      <<: [*base_radio_parameters, *base_gnb_parameters]
       feeder_link: true
       dl_harq_disabled: false
       ul_harq_disabled: false
@@ -235,8 +229,7 @@ leo_band_256_bw_5_fl_false_ue_koffset_ping:
   ue_sim:
     config: [1cell_ntn.cfg, ping.cfg]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_ue_parameters
+      <<: [*base_radio_parameters, *base_ue_parameters]
       satellite: leo
       feeder_link: false
       gp_latitude: 7.853110757
@@ -245,8 +238,7 @@ leo_band_256_bw_5_fl_false_ue_koffset_ping:
   gnb:
     config: [cu_cp.yml, du.yml, cu_cp_ntn.yml, du_ntn.yml, mac_pcap.yml]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_gnb_parameters
+      <<: [*base_radio_parameters, *base_gnb_parameters]
       feeder_link: false
       dl_harq_disabled: false
       ul_harq_disabled: false
@@ -296,11 +288,12 @@ geo_fl_false_harq_enabled_iperf:
   ue_sim:
     config: [1cell_ntn.cfg, udp_multiue.cfg]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_ue_parameters
-      <<: &base_ue_traffic_parameters
-        log_level: warning
-        traffic_duration: 50
+      <<:
+        - *base_radio_parameters
+        - *base_ue_parameters
+        - &base_ue_traffic_parameters
+          log_level: warning
+      traffic_duration: 50
       dl_bitrate: 3.0e+6
       ul_bitrate: 2.6e+6
       satellite: geo
@@ -311,11 +304,12 @@ geo_fl_false_harq_enabled_iperf:
   gnb:
     config: [cu_cp.yml, du.yml, cu_cp_ntn.yml, du_ntn.yml, cu_cp_ntn_mobility.yml]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_gnb_parameters
-      <<: &base_gnb_iperf_parameters
-        log_level: warning
-        time_multiplier: 0.99
+      <<:
+        - *base_radio_parameters
+        - *base_gnb_parameters
+        - &base_gnb_iperf_parameters
+          log_level: warning
+          time_multiplier: 0.99
       feeder_link: false
       dl_harq_disabled: false
       ul_harq_disabled: false
@@ -352,9 +346,8 @@ geo_fl_false_harq_disabled_iperf:
   ue_sim:
     config: [1cell_ntn.cfg, udp_multiue.cfg]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_ue_parameters
-      <<: *base_ue_traffic_parameters
+      <<: [*base_radio_parameters, *base_ue_parameters, *base_ue_traffic_parameters]
+      traffic_duration: 50
       dl_bitrate: 50.0e+6
       ul_bitrate: 50.0e+6
       satellite: geo
@@ -365,9 +358,7 @@ geo_fl_false_harq_disabled_iperf:
   gnb:
     config: [cu_cp.yml, du.yml, cu_cp_ntn.yml, du_ntn.yml, cu_cp_ntn_mobility.yml]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_gnb_parameters
-      <<: *base_gnb_iperf_parameters
+      <<: [*base_radio_parameters, *base_gnb_parameters, *base_gnb_iperf_parameters]
       feeder_link: false
       ul_harq_disabled: true
       dl_harq_disabled: true
@@ -409,9 +400,8 @@ s72_leo_band_256_bw_10_scs_30_fl_false_iperf:
   ue_sim:
     config: [1cell_ntn.cfg, udp_multiue.cfg]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_ue_parameters
-      <<: *base_ue_traffic_parameters
+      <<: [*base_radio_parameters, *base_ue_parameters, *base_ue_traffic_parameters]
+      traffic_duration: 50
       dl_bitrate: 50.0e+6
       ul_bitrate: 50.0e+6
       common_scs: 30
@@ -426,9 +416,7 @@ s72_leo_band_256_bw_10_scs_30_fl_false_iperf:
   gnb:
     config: [cu_cp.yml, du.yml, cu_cp_ntn.yml, du_ntn.yml, du_perf.yml]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_gnb_parameters
-      <<: *base_gnb_iperf_parameters
+      <<: [*base_radio_parameters, *base_gnb_parameters, *base_gnb_iperf_parameters]
       common_scs: 30
       bandwidth: 10
       sample_rate: 11520000
@@ -468,9 +456,8 @@ s72_leo_band_256_bw_10_scs_30_fl_true_iperf:
   ue_sim:
     config: [1cell_ntn.cfg, udp_multiue.cfg]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_ue_parameters
-      <<: *base_ue_traffic_parameters
+      <<: [*base_radio_parameters, *base_ue_parameters, *base_ue_traffic_parameters]
+      traffic_duration: 50
       dl_bitrate: 50.0e+6
       ul_bitrate: 50.0e+6
       common_scs: 30
@@ -488,9 +475,7 @@ s72_leo_band_256_bw_10_scs_30_fl_true_iperf:
   gnb:
     config: [cu_cp.yml, du.yml, cu_cp_ntn.yml, du_ntn.yml, du_perf.yml]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_gnb_parameters
-      <<: *base_gnb_iperf_parameters
+      <<: [*base_radio_parameters, *base_gnb_parameters, *base_gnb_iperf_parameters]
       common_scs: 30
       bandwidth: 10
       sample_rate: 11520000
@@ -532,9 +517,8 @@ geo_fl_true_kmac_iperf:
   ue_sim:
     config: [1cell_ntn.cfg, udp_multiue.cfg]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_ue_parameters
-      <<: *base_ue_traffic_parameters
+      <<: [*base_radio_parameters, *base_ue_parameters, *base_ue_traffic_parameters]
+      traffic_duration: 50
       dl_bitrate: 3.0e+6
       ul_bitrate: 2.6e+6
       satellite: geo
@@ -548,9 +532,7 @@ geo_fl_true_kmac_iperf:
   gnb:
     config: [cu_cp.yml, du.yml, cu_cp_ntn.yml, du_ntn.yml]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_gnb_parameters
-      <<: *base_gnb_iperf_parameters
+      <<: [*base_radio_parameters, *base_gnb_parameters, *base_gnb_iperf_parameters]
       feeder_link: true
       dl_harq_disabled: false
       ul_harq_disabled: false
@@ -589,9 +571,8 @@ leo_fl_true_kmac_iperf:
   ue_sim:
     config: [1cell_ntn.cfg, udp_multiue.cfg]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_ue_parameters
-      <<: *base_ue_traffic_parameters
+      <<: [*base_radio_parameters, *base_ue_parameters, *base_ue_traffic_parameters]
+      traffic_duration: 50
       dl_bitrate: 3.0e+6
       ul_bitrate: 2.6e+6
       satellite: leo
@@ -605,9 +586,7 @@ leo_fl_true_kmac_iperf:
   gnb:
     config: [cu_cp.yml, du.yml, cu_cp_ntn.yml, du_ntn.yml]
     parameters:
-      <<: *base_radio_parameters
-      <<: *base_gnb_parameters
-      <<: *base_gnb_iperf_parameters
+      <<: [*base_radio_parameters, *base_gnb_parameters, *base_gnb_iperf_parameters]
       feeder_link: true
       dl_harq_disabled: false
       ul_harq_disabled: false

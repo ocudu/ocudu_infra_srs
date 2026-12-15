@@ -37,10 +37,11 @@ baseline: &base_config
   gnb:
     config: [cu_cp.yml, du.yml, 1000ue.yml, tdd_default.yml, prach_config.yml, inactivity_timer.yml]
     parameters:
-      <<: &common_gnb_params
-        log_level: warning
-      <<: &tdd_gnb_params
-        min_k1_k2: 2
+      <<:
+        - &common_gnb_params
+          log_level: warning
+        - &tdd_gnb_params
+          min_k1_k2: 2
       prach_config_index: 162
       zero_correlation_zone: 3
   core:
@@ -80,8 +81,7 @@ tdd_dl_heavy:
   gnb:
     config: [cu_cp.yml, du.yml, 1000ue.yml, tdd_72.yml, prach_config.yml, inactivity_timer.yml]
     parameters:
-      <<: *common_gnb_params
-      <<: *tdd_gnb_params
+      <<: [*common_gnb_params, *tdd_gnb_params]
       prach_config_index: 7
       zero_correlation_zone: 1
   feature_ids: [MVP-FUNC-TDD-16-4]
@@ -106,8 +106,7 @@ tdd_ul_heavy:
   gnb:
     config: [cu_cp.yml, du.yml, 1000ue.yml, tdd_27.yml, prach_config.yml, inactivity_timer.yml]
     parameters:
-      <<: *common_gnb_params
-      <<: *tdd_gnb_params
+      <<: [*common_gnb_params, *tdd_gnb_params]
       prach_config_index: 7
       zero_correlation_zone: 1
   feature_ids: [MVP-FUNC-TDD-16-1]
@@ -164,8 +163,7 @@ srs:
   gnb:
     config: [cu_cp.yml, du.yml, 1000ue.yml, tdd_default.yml, prach_config.yml, inactivity_timer.yml, srs_narrowband.yml]
     parameters:
-      <<: *common_gnb_params
-      <<: *tdd_gnb_params
+      <<: [*common_gnb_params, *tdd_gnb_params]
       prach_config_index: 162
       zero_correlation_zone: 3
   criteria:

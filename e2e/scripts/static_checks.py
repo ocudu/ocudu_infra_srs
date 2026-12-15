@@ -10,7 +10,7 @@ Static checks for E2E test definitions and configuration files.
 import ast
 import sys
 from pathlib import Path
-from typing import Any, List
+from typing import Any, Iterator, List, Optional
 
 import jinja2
 import jinja2.meta
@@ -635,6 +635,62 @@ def check_request_validity() -> List[str]:
     return errors
 
 
+_YAML_MERGE_TAG = "tag:yaml.org,2002:merge"
+
+
+def _iter_mapping_nodes(root: Optional[yaml.Node]) -> Iterator[yaml.MappingNode]:
+    """Yield every MappingNode reachable from `root` once (aliases share nodes)."""
+    stack, visited = [root] if root is not None else [], set()
+    while stack:
+        node = stack.pop()
+        if id(node) in visited:
+            continue
+        visited.add(id(node))
+        if isinstance(node, yaml.MappingNode):
+            yield node
+            stack.extend(value for _key, value in node.value)
+        elif isinstance(node, yaml.SequenceNode):
+            stack.extend(node.value)
+
+
+def check_yaml_merge_keys() -> List[str]:
+    """Suite mappings must use a single '<<' merge key, and merged mappings must not share keys.
+
+    Repeated '<<' keys are invalid YAML: PyYAML <= 6.0.4 merged all of them, 6.0.5 keeps only the last.
+    Shared keys across merged mappings resolve differently depending on the PyYAML version.
+    Use '<<: [*a, *b]' with disjoint anchors, and set overrides as explicit keys.
+    """
+    errors = []
+    for path in sorted(_SUITES_DIR.rglob("*.yml")):
+        text = path.read_text()
+        for node in _iter_mapping_nodes(yaml.compose(text, Loader=yaml.SafeLoader)):
+            merge_keys = [key for key, _value in node.value if key.tag == _YAML_MERGE_TAG]
+            if len(merge_keys) > 1:
+                errors.append(f"{path}:{merge_keys[0].start_mark.line + 1}: repeated '<<' merge keys, use '<<: [...]'")
+
+        loader = yaml.SafeLoader(text)
+        try:
+            for node in _iter_mapping_nodes(loader.get_single_node()):
+                sources: List[yaml.Node] = []
+                for key, value in node.value:
+                    if key.tag == _YAML_MERGE_TAG:
+                        sources.extend(value.value if isinstance(value, yaml.SequenceNode) else [value])
+                seen: set = set()
+                for source in sources:
+                    if not isinstance(source, yaml.MappingNode):
+                        continue
+                    keys = set(loader.construct_mapping(source))
+                    if keys & seen:
+                        errors.append(
+                            f"{path}:{node.start_mark.line + 1}: merged mappings share keys"
+                            f" {sorted(map(str, keys & seen))}, set them as explicit keys instead"
+                        )
+                    seen |= keys
+        finally:
+            loader.dispose()
+    return errors
+
+
 def check_config_keys_match_request() -> List[str]:
     """Each component key of a test ('ue', 'ue_sim', 'gnb', ...) must configure a node type its request declares.
 
@@ -678,6 +734,7 @@ _ALL_CHECKS = [
     check_orphan_criteria,
     check_template_validity,
     check_request_validity,
+    check_yaml_merge_keys,
     check_config_keys_match_request,
 ]
 
