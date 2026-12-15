@@ -18,7 +18,7 @@ log:
   {%- if log_broadcast_enabled %}
   broadcast_enabled: {{log_broadcast_enabled}}
   {%- endif %}
-  {%- if log_gtpu_level %}
+  {%- if log_gtpu_level and (du_ip or not cucp_ip or cuup_ip) %}
   gtpu_level: {{log_gtpu_level}}
   {%- endif %}
   {%- if du_ip or not cucp_ip %}
