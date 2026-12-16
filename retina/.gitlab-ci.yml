@@ -194,7 +194,7 @@ retina publish wheel:
     AGENT_OS_VERSION: "resolute-20261123"
     FLEXRIC_VERSION: "br-flexric" # NOTE: there is only version 1.0.0 but very old
     OPEN5GS_VERSION: "2.8.0"
-    SRSUE_VERSION: "latest"
+    SRSUE_VERSION: "9d2aac7" # srsRAN_4G tag or commit
   needs:
     - get retina version
 
@@ -300,8 +300,7 @@ retina containers [srsue]:
     NAME: srsue
     VERSION: ${SRSUE_VERSION}_${RETINA_VERSION}
     SRSRAN_REPO_URL: https://github.com/srsran/srsRAN_4G.git
-    SRSRAN_BRANCH: master
-    BUILD_ARGS: RETINA_REGISTRY_URI=${RETINA_REGISTRY_URI};RETINA_VERSION=${RETINA_VERSION};AGENT_OS_VERSION=${AGENT_OS_VERSION};REPO_URL=${SRSRAN_REPO_URL};REPO_BRANCH=${SRSRAN_BRANCH}
+    BUILD_ARGS: RETINA_REGISTRY_URI=${RETINA_REGISTRY_URI};RETINA_VERSION=${RETINA_VERSION};AGENT_OS_VERSION=${AGENT_OS_VERSION};REPO_URL=${SRSRAN_REPO_URL};SRSUE_VERSION=${SRSUE_VERSION}
 
 retina containers:
   extends: .retina containers images

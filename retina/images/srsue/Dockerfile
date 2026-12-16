@@ -18,8 +18,10 @@ RUN DEBIAN_FRONTEND=noninteractive TZ=Europe/Madrid \
   && apt-get autoremove && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 ARG REPO_URL=https://github.com/srsran/srsRAN_4G.git
-ARG REPO_BRANCH=release_25_10
-RUN git clone --depth 1 --branch $REPO_BRANCH $REPO_URL srsran
+# srsRAN_4G tag or commit
+ARG SRSUE_VERSION
+RUN git clone --filter=blob:none --no-checkout $REPO_URL srsran \
+  && git -C srsran checkout $SRSUE_VERSION
 
 # srsRAN_4G requests Boost COMPONENTS system, which Ubuntu 26.04 no longer
 # provides a CMake config for. See boost-system-shim/boost_system-config.cmake.
