@@ -52,7 +52,7 @@ tdd_dl_heavy: &base_config
     parameters:
       <<: &common_gnb_params
         log_level: warning
-        pusch_dec_max_iterations: 2
+        pusch_dec_max_iterations: 6
         discard_timer: -1
         pusch_max_ue_mcs: 20 # reduce the load in PUSCH decoding
         warning_allowlist: # HO failures and RA collisions due to PRACH contention
@@ -122,6 +122,7 @@ tdd_dl_heavy_rt:
     config: [cu_cp.yml, du.yml, vonr_qos.yml, 2cell_intrafreq.yml, mobility.yml, tdd_72.yml, prach_config.yml, 1000ue.yml, inactivity_timer.yml, cfra_ho.yml, du_perf.yml]
     parameters:
       <<: *common_gnb_params
+      pusch_dec_max_iterations: 2
       prach_config_index: 7
       zero_correlation_zone: 1
       num_cells: 2

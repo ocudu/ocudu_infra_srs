@@ -45,7 +45,7 @@ baseline: &base_config
         - &common_gnb_params
           log_level: warning
           discard_timer: -1 # disable discard timer
-          pusch_dec_max_iterations: 2
+          pusch_dec_max_iterations: 6
           pusch_max_ue_mcs: 20 # reduce the load in PUSCH decoding
         - &tdd_gnb_params
           min_k1_k2: 2
@@ -183,6 +183,7 @@ tdd_dl_heavy_rt:
     config: [cu_cp.yml, vonr_qos.yml, du.yml, 1000ue.yml, tdd_72.yml, csi_offset_tdd_72.yml, prach_config.yml, inactivity_timer.yml, du_perf.yml, schedtrace.yml, mac_pcap_dlt.yml]
     parameters:
       <<: *common_gnb_params
+      pusch_dec_max_iterations: 2
       prach_config_index: 7
       zero_correlation_zone: 1
       nof_antennas_dl: 4
