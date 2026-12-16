@@ -80,14 +80,14 @@ class TestPodLabels(unittest.TestCase):
     def test_request_and_resource_labels(self):
         """The request name and every used resource type are labels."""
         self.assertEqual(
-            _pod_labels(_pod_config("5gc", "zmq_mme", ["license", "zmq"])),
+            _pod_labels(_pod_config("5gc", "zmq_mme", ["license", "remote"])),
             {
                 "app": LABEL,
                 RETINA_DEPLOY_LABEL_KEY: "open5gs-1234",
                 RETINA_TYPE_LABEL_KEY: "5gc",
                 RETINA_REQUEST_LABEL_KEY: "zmq_mme",
                 f"{RETINA_RESOURCE_LABEL_PREFIX}license": "true",
-                f"{RETINA_RESOURCE_LABEL_PREFIX}zmq": "true",
+                f"{RETINA_RESOURCE_LABEL_PREFIX}remote": "true",
             },
         )
 
@@ -116,7 +116,7 @@ class TestGetUsedResourceTypes(unittest.TestCase):
     """Test cases for RequestReservation.get_used_resource_types."""
 
     def test_used_resource_types(self):
-        """Schema types of the reserved resources, sorted and without duplicates; dummy resources are left out."""
+        """Schema types of the reserved resources, sorted and without duplicates; dummy and ZMQ resources are left out."""
         request = RequestReservation(
             name="amarisoft-mme",
             type_r="5gc",
@@ -131,16 +131,18 @@ class TestGetUsedResourceTypes(unittest.TestCase):
         request.set_reserved_resources(
             ResourceList(
                 [
-                    ResourceZmq(model=".*"),
+                    ResourceSDR(model="b200"),
                     ResourceLicense(model="mme", ip_address="10.0.0.1", args=""),
+                    ResourceSDR(model="b200"),
+                    # ZMQ: only places the pods of the request on the same node
                     ResourceZmq(model=".*"),
                     # Dummy: only places the pod next to the resource
-                    ResourceSDR(model="b200", capacity=0),
+                    ResourceAndroid(model=".*", capacity=0),
                     ResourceAndroid(model=".*", capacity=-1),
                 ]
             )
         )
-        self.assertEqual(request.get_used_resource_types(), ["license", "zmq"])
+        self.assertEqual(request.get_used_resource_types(), ["license", "sdr"])
 
 
 if __name__ == "__main__":

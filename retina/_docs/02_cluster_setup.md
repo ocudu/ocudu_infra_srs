@@ -179,9 +179,10 @@ Test your configuration without applying changes:
 retina-deploy-cluster --input /path/to/your/cluster_definition.yaml --dry-run
 ```
 
-## Restrict Core Egress
+## Pod Labels
 
-Retina labels every pod it creates:
+Retina labels every pod it creates, so the cluster operator can select Retina pods by role, deployment or resource,
+with the tools of their choice (network policies, monitoring, quotas...):
 
 | Label | Value |
 |-------|-------|
@@ -189,53 +190,20 @@ Retina labels every pod it creates:
 | `retina-deploy` | Pod name (changes with every reservation) |
 | `retina-type` | Node type of the request: `5gc`, `gnb`, `ue`, `ue_simulator`, `cu_cp`... |
 | `retina-request` | Request file the pod comes from, without extension: `android_b200`, `zmq_mme`, `s72`... |
-| `retina-resource-<type>` | `true` for every type of resource the pod uses: `license`, `remote`, `api`, `core`, `sdr`, `ru`, `accelerator`, `android`, `zmq`. Dummy resources are left out: they only place the pod on a node |
+| `retina-resource-<type>` | `true` for every type of resource the pod uses: `license`, `remote`, `api`, `core`, `sdr`, `ru`, `accelerator`, `android` |
 
-Use `retina-resource-<type>` to allow only what each resource needs (e.g. `retina-resource-license` only reaches the
-license server), and `retina-request` for rules or exceptions on one deployment (e.g. the real phone testbeds).
-Since dummy resources are left out, `retina-resource-zmq` is usually only on the UE: the other pods of a ZMQ request
-reserve it as dummy to run on the same node. Use `retina-request` to select all the pods of a simulated deployment.
+`retina-resource-<type>` leaves out dummy resources and ZMQ: they only place the pod on a node. Use `retina-request` to
+select all the pods of a deployment (e.g. every pod of a ZMQ request).
 
-5GC pods route the UE traffic and masquerade it with the pod IP. Without restrictions, UEs (including real phones) can
-reach the Internet through the core. Retina does not apply any network policy: restricting egress is up to the cluster
-operator, with the CNI of their choice. Use the `retina-type` label to select the cores.
+### Example: restrict core egress
 
-A core needs to reach:
+5GC pods route the UE traffic and masquerade it with the pod IP, so UEs (including real phones) can reach the Internet
+through the core. Retina does not apply any network policy, but an operator can restrict the egress of the pods with
+`retina-type: 5gc` to the cluster and the lab networks. Such a rule must still let a core reach:
 
 - The gNB/CU-UP for N2 (SCTP 38412) and N3 (GTP-U 2152). The gNB may run with `hostNetwork`, so it uses a node IP.
-- The license server, when it uses one (e.g. Amarisoft).
+- The license server, when it uses one (`retina-resource-license`).
 - The cluster DNS.
 
-The orchestrator reaches the agent of the pod through a Service (ingress), which egress rules do not affect.
-
-Example for Cilium, allowing the cluster and private ranges only. It is an example: this repository does not apply it.
-
-```yaml
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: retina-core-no-internet
-  namespace: retina
-spec:
-  endpointSelector:
-    matchLabels:
-      retina-type: 5gc
-  egress:
-    # Pods and nodes of the cluster, including hostNetwork gNBs and the cluster DNS
-    - toEntities:
-        - cluster
-    # Private networks of the lab (license server, remote equipment...)
-    - toCIDRSet:
-        - cidr: 10.0.0.0/8
-        - cidr: 172.16.0.0/12
-        - cidr: 192.168.0.0/16
-```
-
-With Cilium, prefer `toEntities: [cluster]` over a CIDR for the cluster: `ipBlock`/`toCIDR` rules do not match pod
-and node IPs by default.
-
-Limitations:
-
-- Pod network policies do not apply to pods with `hostNetwork` (e.g. requests with `ip_back_source: backhaul` or
-  `loopback`). They need host policies or a node firewall.
-- Cores outside the cluster (e.g. a remote Amarisoft callbox) need their own firewall.
+Network policies by pod label do not apply to pods with `hostNetwork` (e.g. requests with `ip_back_source: backhaul`
+or `loopback`), nor to cores outside the cluster (e.g. a remote Amarisoft callbox).

@@ -1202,8 +1202,10 @@ class RequestReservation:
 
     def get_used_resource_types(self) -> List[str]:
         """
-        Get the schema types of the reserved resources the pod uses. Dummy resources are left out: they only place
-        the pod on a node and the pod does not get their data
+        Get the schema types of the reserved resources the pod uses. Left out:
+        - Dummy resources: they only place the pod on a node and the pod does not get their data.
+        - ZMQ: it only places the pods of a request on the same node (all but one reserve it as dummy), so it
+          would not describe the pod.
 
         :return: sorted schema types, without duplicates
         """
@@ -1211,7 +1213,9 @@ class RequestReservation:
             {
                 type_name
                 for resource in self.reserved_resources.get_resources()
-                if resource.capacity > 0 and (type_name := get_resource_type_name(resource)) is not None
+                if resource.capacity > 0
+                and not isinstance(resource, ResourceZmq)
+                and (type_name := get_resource_type_name(resource)) is not None
             }
         )
 

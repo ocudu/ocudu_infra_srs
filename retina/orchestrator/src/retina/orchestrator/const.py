@@ -48,7 +48,7 @@ RETINA_TYPE_LABEL_KEY = "retina-type"
 # Request file the pod comes from (android_b200, zmq_mme...): lets cluster operators select pods by deployment
 RETINA_REQUEST_LABEL_KEY = "retina-request"
 # One label per type of resource the pod uses (license, remote, android...), set to "true": lets cluster operators
-# allow only what each resource needs. Dummy resources (only used to place the pod) are left out
+# allow only what each resource needs. Dummy and ZMQ resources (only used to place the pod) are left out
 RETINA_RESOURCE_LABEL_PREFIX = "retina-resource-"
 
 MAX_NUMBER_OF_EXTRA_PORTS = 8
