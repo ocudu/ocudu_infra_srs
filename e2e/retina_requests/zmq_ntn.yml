@@ -17,7 +17,7 @@
   resources:
     - type: zmq
     - type: license
-      model: amarisoft-ue-ntn
+      model: amarisoft-ue.*-ntn.*
   shared_files:
     - local_path: ${AMARISOFT_PATH}
       remote_path: /builds/amarisoft/bin

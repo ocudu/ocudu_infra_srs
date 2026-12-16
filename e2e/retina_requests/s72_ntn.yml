@@ -19,7 +19,7 @@
       requests: 6G
   resources:
     - type: license
-      model: amarisoft-ue-ntn
+      model: amarisoft-ue.*-ntn.*
     - type: ru
       model: s72-ue
   shared_files:
