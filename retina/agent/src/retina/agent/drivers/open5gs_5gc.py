@@ -126,7 +126,8 @@ class Open5gs5gc(FiveGCDriver, BaseDriverSutHandler):
             r"(?!.*Cause\[Group:)"
             r"(?!.*NGReset)"
             r"(?!.*NGAP_ResetType_PR_)"
-            r"(?!.*response_handler\(\) failed)" + _warning_allowlist_suffix() + r".*$"
+            r"(?!.*response_handler\(\) failed)"
+            r"(?!.*HTTP response error)" + _warning_allowlist_suffix() + r".*$"
         )
 
     @property
