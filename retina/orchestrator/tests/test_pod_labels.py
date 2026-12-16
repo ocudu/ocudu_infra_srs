@@ -6,7 +6,7 @@ Unit tests for the labels of the Retina pods.
 """
 
 import unittest
-from typing import List
+from typing import List, Optional
 
 from retina.orchestrator.configs import PodConfig
 from retina.orchestrator.const import (
@@ -29,7 +29,7 @@ from retina.orchestrator.retina_kubernetes import _pod_labels
 from retina.orchestrator.utils import get_request_label_value
 
 
-def _pod_config(node_type: str, request_name: str = "", resource_types: List[str] | None = None) -> PodConfig:
+def _pod_config(node_type: str, request_name: str = "", resource_types: Optional[List[str]] = None) -> PodConfig:
     return PodConfig(
         name="open5gs-1234",
         orch_id="1234",
