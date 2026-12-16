@@ -59,6 +59,7 @@ position_time:
 # UE reports. It does not examine the transmitted DL-PRS.
 position_dl_tdoa:
   <<: *base_config
+  markers: []
   feature_ids: [MVP-FUNC-POS-16-2]
   ue_sim:
     config: [2cell_intrafreq_chsim.cfg, positioning.cfg]
@@ -95,6 +96,7 @@ position_dl_tdoa:
 # SRS angle-based NRPPa
 position_angle_on_demand:
   <<: *base_config
+  markers: []
   feature_ids: [MVP-FUNC-POS-16-3-c]
   # E-CID uses only the serving cell. The gNB needs DoA estimation, periodic SRS and more than one UL antenna to
   # measure the AoA.
