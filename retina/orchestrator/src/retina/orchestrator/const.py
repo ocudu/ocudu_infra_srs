@@ -43,6 +43,13 @@ DEFAULT_RESERVATION_TIMEOUT = 900
 ZMQ_TAINT_LABEL = "retina_zmq"
 
 RETINA_DEPLOY_LABEL_KEY = "retina-deploy"
+# Node type of the request (5gc, gnb, ue...): lets cluster operators select pods by role, e.g. in network policies
+RETINA_TYPE_LABEL_KEY = "retina-type"
+# Request file the pod comes from (android_b200, zmq_mme...): lets cluster operators select pods by deployment
+RETINA_REQUEST_LABEL_KEY = "retina-request"
+# One label per type of resource the pod uses (license, remote, android...), set to "true": lets cluster operators
+# allow only what each resource needs. Dummy resources (only used to place the pod) are left out
+RETINA_RESOURCE_LABEL_PREFIX = "retina-resource-"
 
 MAX_NUMBER_OF_EXTRA_PORTS = 8
 

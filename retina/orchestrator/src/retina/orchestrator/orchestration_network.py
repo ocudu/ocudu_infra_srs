@@ -239,6 +239,7 @@ class OrchestratorManager:
                     executor.submit(
                         self._create_pod_or_deployment_infrastructure,
                         request_reservation=req_reservation,
+                        request_name=utils.get_request_label_value(request_path),
                         orch_id=orch_id,
                         user_name=user_name,
                         dev_mode=dev_mode,
@@ -403,6 +404,7 @@ class OrchestratorManager:
     def _create_pod_or_deployment_infrastructure(
         self,
         request_reservation: RequestReservation,
+        request_name: str,
         orch_id: str,
         user_name: str,
         dev_mode: bool,
@@ -456,6 +458,9 @@ class OrchestratorManager:
             user_name=user_name,
             name=pod_name,
             image=request_reservation.image,
+            node_type=request_reservation.type_r,
+            request_name=request_name,
+            resource_types=request_reservation.get_used_resource_types(),
             resource_data_configmap_list=[
                 get_resource_data_configmap_name(request_reservation.name),
                 *(

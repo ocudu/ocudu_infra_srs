@@ -26,6 +26,9 @@ from retina.orchestrator.const import (
     LABEL,
     PORT_SERVICE_NAME,
     RETINA_DEPLOY_LABEL_KEY,
+    RETINA_REQUEST_LABEL_KEY,
+    RETINA_RESOURCE_LABEL_PREFIX,
+    RETINA_TYPE_LABEL_KEY,
     SERVICE_LOADBALANCER,
     SERVICE_NODEPORT,
     TERMINATION_GRACE_PERIOD_SECONDS,
@@ -34,6 +37,23 @@ from retina.orchestrator.elements import LabelDefinition, Node, TaintDefinition
 from retina.orchestrator.kubernetes import ErrorCode, KubernetesManager
 from retina.orchestrator.requirement import RequirementDefinition, RETINA_PREFIX
 from retina.orchestrator.timeout_handler import TimeoutHandler
+
+
+def _pod_labels(config: PodConfig) -> Dict[str, str]:
+    """
+    Labels of a Retina pod (and of its dev mode Deployment)
+
+    :param config: pod config
+    :return: labels
+    """
+    labels = {"app": LABEL, RETINA_DEPLOY_LABEL_KEY: config.name}
+    if config.node_type:
+        labels[RETINA_TYPE_LABEL_KEY] = config.node_type
+    if config.request_name:
+        labels[RETINA_REQUEST_LABEL_KEY] = config.request_name
+    for resource_type in config.resource_types:
+        labels[f"{RETINA_RESOURCE_LABEL_PREFIX}{resource_type}"] = "true"
+    return labels
 
 
 class PodStatus(Enum):
@@ -534,10 +554,7 @@ class Kubernetes(KubernetesManager):
                     "orch_id": config.orch_id,
                     "user_name": config.user_name,
                 },
-                "labels": {
-                    "app": LABEL,
-                    RETINA_DEPLOY_LABEL_KEY: config.name,
-                },
+                "labels": _pod_labels(config),
             },
             "spec": {"restartPolicy": "Never", **self._create_pod_spec(config, False)},
         }
@@ -952,17 +969,14 @@ class Kubernetes(KubernetesManager):
                     "orch_id": config.orch_id,
                     "user_name": config.user_name,
                 },
-                "labels": {
-                    "app": LABEL,
-                    RETINA_DEPLOY_LABEL_KEY: config.name,
-                },
+                "labels": _pod_labels(config),
             },
             "spec": {
                 "selector": {"matchLabels": {"app": LABEL}},
                 "replicas": 1,
                 "template": {
                     "metadata": {
-                        "labels": {"app": LABEL, RETINA_DEPLOY_LABEL_KEY: config.name},
+                        "labels": _pod_labels(config),
                         "annotations": {
                             "orch_id": config.orch_id,
                             "user_name": config.user_name,

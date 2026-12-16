@@ -48,6 +48,9 @@ class PodConfig(RetinaBaseConfig):
 
     dns_policy: str
     image: str
+    node_type: str
+    request_name: str
+    resource_types: List[str]
     resource_data_configmap_list: List[str]
     retina_ports: List[int]
     extra_ports: List[int]

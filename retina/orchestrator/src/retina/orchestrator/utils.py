@@ -134,6 +134,20 @@ def get_value_from_dict(key: str, conf):
 
 MAX_NAME_SIZE = 23
 
+# Kubernetes label values: at most 63 characters, alphanumeric at both ends, "-", "_" and "." in between
+MAX_LABEL_VALUE_SIZE = 63
+
+
+def get_request_label_value(request_path: str) -> str:
+    """
+    Get the request name (file name without extension) as a valid Kubernetes label value
+
+    :param request_path: request path
+    :return: label value, empty if nothing valid is left
+    """
+    value = re.sub(r"[^A-Za-z0-9_.-]", "-", Path(request_path).stem)[:MAX_LABEL_VALUE_SIZE]
+    return re.sub(r"^[^A-Za-z0-9]+|[^A-Za-z0-9]+$", "", value)
+
 
 def parse_request(request_path: str, max_name_size=MAX_NAME_SIZE) -> List[Dict]:
     """

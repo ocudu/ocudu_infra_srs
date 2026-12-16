@@ -1200,10 +1200,54 @@ class RequestReservation:
         """
         return self.reserved_resources
 
+    def get_used_resource_types(self) -> List[str]:
+        """
+        Get the schema types of the reserved resources the pod uses. Dummy resources are left out: they only place
+        the pod on a node and the pod does not get their data
+
+        :return: sorted schema types, without duplicates
+        """
+        return sorted(
+            {
+                type_name
+                for resource in self.reserved_resources.get_resources()
+                if resource.capacity > 0 and (type_name := get_resource_type_name(resource)) is not None
+            }
+        )
+
 
 ################################################################################
 # Reservation
 ################################################################################
+# Resource type in the request schema -> class
+RESOURCE_CLASSES: Dict[str, Callable[..., ResourceType]] = {
+    # Cluster resources
+    "license": ResourceLicense,
+    "remote": ResourceRemote,
+    "api": ResourceAPI,
+    "core": ResourceCore,
+    # Most common node resources
+    "sdr": ResourceSDR,
+    "ru": ResourceRU,
+    "accelerator": ResourceAccelerator,
+    "android": ResourceAndroid,
+    "zmq": ResourceZmq,
+}
+
+
+def get_resource_type_name(resource: ResourceType) -> Optional[str]:
+    """
+    Get the request schema type of a resource (license, zmq...)
+
+    :param resource: resource
+    :return: schema type, or None if the class is not in the schema
+    """
+    for type_name, resource_class in RESOURCE_CLASSES.items():
+        if isinstance(resource_class, type) and isinstance(resource, resource_class):
+            return type_name
+    return None
+
+
 # pylint: disable=too-many-return-statements
 def get_resource_from_config(config: Dict) -> ResourceType:
     """
@@ -1213,20 +1257,7 @@ def get_resource_from_config(config: Dict) -> ResourceType:
     config_model = config.get("model", ".*")
     config_capacity = int(not config.get("dummy", False))
 
-    resource_classes: Dict[str, Callable[..., ResourceType]] = {
-        # Cluster resources
-        "license": ResourceLicense,
-        "remote": ResourceRemote,
-        "api": ResourceAPI,
-        "core": ResourceCore,
-        # Most common node resources
-        "sdr": ResourceSDR,
-        "ru": ResourceRU,
-        "accelerator": ResourceAccelerator,
-        "android": ResourceAndroid,
-        "zmq": ResourceZmq,
-    }
-    return resource_classes[config_type](model=config_model, capacity=config_capacity)
+    return RESOURCE_CLASSES[config_type](model=config_model, capacity=config_capacity)
 
 
 # pylint: disable=too-many-branches
