@@ -56,7 +56,7 @@ tdd_dl_heavy: &base_config
         discard_timer: -1
         pusch_max_ue_mcs: 20 # reduce the load in PUSCH decoding
         warning_allowlist: # HO failures and RA collisions due to PRACH contention
-          - reest_cause=ho_fail
+          - Cancelling handover to target .* RRC Reestablishment Request
           - Discarding Msg3 HARQ process
           - "Discarding UL HARQ. Cause: Timeout was reached"
           - UL HARQ process is not expecting CRC
