@@ -1,0 +1,119 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# Concurrent connected UEs carrying UDP on DL-heavy and UL-heavy TDD patterns (TIFG v10.0 case 8.1).
+
+# Keep 1,000 provisioned UEs connected with concurrent UDP flows on the DL-heavy TDD profile.
+tdd_dl_heavy:
+  <<: &base_config
+    template: ue_simulator.test_gnb
+    request: zmq_1000
+    core:
+      config: [baseline.cfg]
+  ue_sim:
+    config: [1cell_chsim.cfg, udp_multiue.cfg]
+    parameters:
+      <<: &common_ue_params
+        traffic_duration: 10
+        log_level: warning
+        pdcch_decode_threshold: 0.24
+        rx_to_tx_latency: 2
+      nof_ue: &nof_ue 1000
+      power_on_stagger_delay: 0.006 # 166 UE/s
+      dl_bitrate: 4.0e+5
+      ul_bitrate: 0.9e+5
+  gnb:
+    config: [cu_cp.yml, du.yml, 1000ue.yml, tdd_72.yml, prach_config.yml, inactivity_timer.yml]
+    parameters:
+      <<: [&common_gnb_params {log_level: warning}, &tdd_gnb_params {min_k1_k2: 2}]
+      prach_config_index: 7
+      zero_correlation_zone: 1
+  feature_ids: [MVP-FUNC-TDD-16-4]
+  criteria:
+    <<: &common_criteria
+      du.dl_bitrate_gt: 0
+      du.ul_bitrate_gt: 0
+      du.nof_ko_dl_le: 5
+      du.nof_ko_ul_le: 200
+      du.nof_reestablishments_request_eq: 0
+      du.nof_handovers_eq: 0
+      du.max_late_dl_harqs_le: 0
+      du.max_late_ul_harqs_le: 0
+      du.nof_error_indications_le: 0
+      du.nof_ues_at_stop_eq: 0
+      core.nof_pdu_session_establishment_accept_eq: 0
+      all.errors_le: 0
+      all.warnings_le: 1
+    core.nof_pdu_session_establishment_accept_eq: *nof_ue
+    du.dl_bitrate_gt: 80.0e+6
+    du.ul_bitrate_gt: 30.0e+6
+
+# Keep 1,000 provisioned UEs connected with concurrent UDP flows on the UL-heavy TDD profile.
+tdd_ul_heavy:
+  <<: *base_config
+  ue_sim:
+    config: [1cell_chsim.cfg, udp_multiue.cfg]
+    parameters:
+      <<: *common_ue_params
+      nof_ue: *nof_ue
+      power_on_stagger_delay: 0.01 # 100 UE/s
+      dl_bitrate: 2.0e+5
+      ul_bitrate: 8.0e+5
+  gnb:
+    config: [cu_cp.yml, du.yml, 1000ue.yml, tdd_27.yml, prach_config.yml, inactivity_timer.yml]
+    parameters:
+      <<: [*common_gnb_params, *tdd_gnb_params]
+      prach_config_index: 7
+      zero_correlation_zone: 1
+  feature_ids: [MVP-FUNC-TDD-16-1]
+  criteria:
+    <<: *common_criteria
+    core.nof_pdu_session_establishment_accept_eq: *nof_ue
+    du.dl_bitrate_gt: 30.0e+6
+    du.ul_bitrate_gt: 80.0e+6
+
+# Exercise concurrent UDP for 1,000 UEs over split 7.2 with a DL-heavy TDD profile.
+tdd_dl_heavy_rt:
+  <<: *base_config
+  request: s72_1000
+  ue_sim:
+    config: [1cell_chsim.cfg, udp_multiue.cfg]
+    parameters:
+      <<: *common_ue_params
+      nof_ue: *nof_ue
+      rx_to_tx_latency: 4
+      power_on_stagger_delay: 0.01 # 100 UE/s
+      dl_bitrate: 4.0e+5
+      ul_bitrate: 0.9e+5
+      traffic_duration: 30
+      nof_antennas_dl: 4
+      nof_antennas_ul: 1
+      log_level: warning
+      nb_threads_dl: 8
+      nb_threads_ul: 2
+  gnb:
+    config: [cu_cp.yml, du.yml, 1000ue.yml, tdd_72.yml, csi_offset_tdd_72.yml, prach_config.yml, inactivity_timer.yml, du_perf.yml, schedtrace.yml]
+    parameters:
+      <<: *common_gnb_params
+      prach_config_index: 7
+      zero_correlation_zone: 1
+      nof_antennas_dl: 4
+      nof_antennas_ul: 1
+      log_level: warning
+      du_report_period: 2000
+      warning_allowlist:
+        - ra-ContentionResolutionTimer, for prach/msg3 rx at slot
+        - \"RRC Setup Procedure\" timed out
+  core:
+    config: [baseline.cfg]
+    parameters:
+      log_level: warning
+  feature_ids: [MVP-PERF-CAP-3]
+  criteria:
+    <<: *common_criteria
+    du.nof_ko_dl_le: 20
+    du.nof_ko_ul_le: 50
+    all.warnings_le: 0
+    core.nof_pdu_session_establishment_accept_eq: *nof_ue
+    du.dl_bitrate_gt: 300.0e+6
+    du.ul_bitrate_gt: 60.0e+6

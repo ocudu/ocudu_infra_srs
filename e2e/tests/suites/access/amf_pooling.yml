@@ -1,0 +1,110 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# AMF selection and affinity through registration, handover, and reestablishment.
+
+# Distribute registrations across two AMFs by relative capacity and route service requests to the
+# serving AMF.
+capacity: &base_config
+  # Fresh registrations are distributed by Relative AMF Capacity (2:1 here). The criteria use
+  # ranges because selection is random. Registration and Service Accept counts use the AMF
+  # Pointer in the UE identity to check which AMF served the request.
+  template: ue_simulator.test_gnb
+  request: zmq_open5gs
+  ue_sim:
+    config: [1cell_chsim.cfg, amf_pool.cfg]
+    parameters:
+      nof_ue: &nof_ue 24
+      idle_duration: &idle_duration 8
+  gnb:
+    config: [amf_pool.yml, du.yml, tdd_default.yml, inactivity_timer.yml]
+  core:
+    parameters:
+      nof_subscribers: *nof_ue
+      amf_capacities: [2, 1]
+      # The SMF gets DL data while the Service Request of the UE activates the PDU session
+      warning_allowlist: &core_warning_allowlist
+        - UE is being triggering Service Request
+  criteria:
+    <<: &common_criteria
+      du.dl_bitrate_gt: 0
+      du.ul_bitrate_gt: 0
+      du.nof_ues_at_stop_eq: 0
+      cu_cp.nof_service_reject_eq: 0
+      cu_cp.nof_ng_reset_eq: 0
+      cu_cp.nof_ngap_error_indication_eq: 0
+      cu_cp.nof_duplicate_ran_ue_ngap_id_eq: 0
+      all.errors_le: 0
+      all.warnings_le: 0
+    du.nof_reestablishments_request_eq: 0
+    ue.nof_pdu_session_establishment_accept_eq: *nof_ue
+    cu_cp.nof_registration_accept_eq: *nof_ue
+    cu_cp.nof_registration_accept_per_amf_ge:
+      - amf_pointer: 0
+        value: 9
+      - amf_pointer: 1
+        value: 2
+    cu_cp.nof_service_accept_eq: *nof_ue
+    cu_cp.nof_service_accept_per_amf_ge:
+      - amf_pointer: 0
+        value: 9
+      - amf_pointer: 1
+        value: 2
+
+# Verify UE traffic and NAS signaling stay with the serving AMF after an intra-CU handover.
+intra_cu_ho:
+  # The AMFs have equal weights. The chance that one receives none of the 12 UEs is about 0.05%.
+  <<: *base_config
+  markers: [asan, tsan]
+  ue_sim:
+    config: [2cell_intrafreq_chsim.cfg, amf_pool.cfg]
+    parameters:
+      nof_ue: &nof_ue_mobility 12
+      idle_duration: *idle_duration
+      speed: 80
+      num_cells: 2
+  gnb:
+    config: [amf_pool.yml, du.yml, 2cell_intrafreq.yml, mobility.yml, tdd_default.yml, inactivity_timer.yml]
+    parameters:
+      num_cells: 2
+  core:
+    parameters: &core_params_mobility
+      nof_subscribers: *nof_ue_mobility
+      amf_capacities: [1, 1]
+      warning_allowlist: *core_warning_allowlist
+  criteria:
+    <<: *common_criteria
+    du.nof_reestablishments_request_eq: 0
+    ue.nof_handovers_ge: *nof_ue_mobility
+    ue.nof_pdu_session_establishment_accept_eq: *nof_ue_mobility
+    cu_cp.nof_registration_accept_eq: *nof_ue_mobility
+    cu_cp.nof_registration_accept_per_amf_ge: &both_amfs
+      - amf_pointer: 0
+        value: 1
+      - amf_pointer: 1
+        value: 1
+    cu_cp.nof_service_accept_eq: *nof_ue_mobility
+    cu_cp.nof_service_accept_per_amf_ge: *both_amfs
+
+# Verify RRC reestablishment retains the UE's PLMN and serving AMF for subsequent service requests.
+reestablishment:
+  <<: *base_config
+  ue_sim:
+    config: [1cell_chsim.cfg, amf_pool.cfg]
+    parameters:
+      nof_ue: *nof_ue_mobility
+      idle_duration: *idle_duration
+      reestablishment: true
+  gnb:
+    config: [amf_pool.yml, du.yml, tdd_default.yml, inactivity_timer.yml]
+  core:
+    parameters: *core_params_mobility
+  criteria:
+    <<: *common_criteria
+    du.nof_reestablishments_request_eq: *nof_ue_mobility
+    du.nof_reestablishments_complete_eq: *nof_ue_mobility
+    ue.nof_pdu_session_establishment_accept_eq: *nof_ue_mobility
+    cu_cp.nof_registration_accept_eq: *nof_ue_mobility
+    cu_cp.nof_registration_accept_per_amf_ge: *both_amfs
+    cu_cp.nof_service_accept_eq: *nof_ue_mobility
+    cu_cp.nof_service_accept_per_amf_ge: *both_amfs

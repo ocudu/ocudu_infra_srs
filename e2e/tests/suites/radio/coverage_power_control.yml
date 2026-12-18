@@ -1,0 +1,287 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# Coverage throughput, link adaptation, and uplink power control including TIFG v10.0 cases 6.7 and
+# 6.8.
+
+# Measure SISO downlink throughput and link adaptation as the UE moves toward the cell edge.
+downlink:
+  # The UE turns back at about 0 dB SNR. The simulated AWGN channel can cause a MIMO UE to keep
+  # reporting rank 3 or 4 at low SNR, so this ZMQ case uses SISO.
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell_chsim.cfg, handover.cfg]
+    parameters:
+      dl_bitrate: 1500.0e+6
+      ul_bitrate: 0
+      nof_antennas_dl: 1
+      nof_antennas_ul: 1
+      traffic_duration: 45
+      dl_traffic_duration: 600
+      speed: 30
+      # The UE starts 30 m, the DL SNR is about 34.1 - 37.6 * log10(d / 50 m) dB = ~42dB.
+      ue_position: [30, 0]
+      max_distance: 405
+      # Same as the gNB ss-PBCH-BlockPower, so the UE path loss estimate matches the simulated path loss.
+      ref_signal_power: -16
+      # Raises the UL digital level, so the PUCCH samples are not rounded to zero.
+      ul_power_attenuation: 20
+      # Simulated DL noise (dBm/Hz). 0 leaves it unset, so lteue uses its default of -174 dBm/Hz.
+      noise_spd: 0
+      delay_sim: false
+      pdcch_decode_threshold: 0
+      save_ue_states: true
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, olla.yml, du_perf.yml, schedtrace.yml]
+    parameters:
+      nof_antennas_dl: 1
+      nof_antennas_ul: 1
+      olla_max_cqi_offset: 8
+      olla_cqi_inc_step: 0.005
+  core:
+    config: [baseline.cfg]
+    parameters:
+      log_level: warn
+  feature_ids: [DU-GEN-6, DU-GEN-7]
+  criteria:
+    du.dl_bitrate_gt: 100.0e+6
+    du.dl_max_mcs_ge: 27
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_ues_at_stop_eq: 0
+    du.nof_error_indications_le: 0
+    all.errors_le: 0
+
+# Measure 4x4 MIMO downlink coverage over split 7.2 as the UE moves out of coverage.
+downlink_s72:
+  template: ue_simulator.test_gnb
+  request: s72
+  ue_sim:
+    config: [1cell_chsim.cfg, handover.cfg]
+    parameters:
+      dl_bitrate: 1500.0e+6
+      ul_bitrate: 0
+      nof_antennas_dl: 4
+      nof_antennas_ul: 1
+      quit_time: 70
+      traffic_duration: 4000
+      speed: 30
+      max_distance: 1000
+      ref_signal_power: -16
+      ul_power_attenuation: -10
+      pdcch_decode_threshold: 0
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, olla.yml, du_perf.yml, schedtrace.yml]
+    parameters:
+      nof_antennas_dl: 4
+      nof_antennas_ul: 1
+  core:
+    config: [baseline.cfg]
+  feature_ids: [MVP-PERF-THR-4a, MVP-PERF-THR-4b, MVP-PERF-THR-4c, DU-GEN-6, DU-GEN-7]
+  criteria:
+    du.dl_bitrate_gt: 250.0e+6
+    du.dl_max_mcs_ge: 27
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_ues_at_stop_eq: 0
+    du.nof_error_indications_le: 0
+    all.errors_le: 0
+
+# Measure SISO uplink throughput and link adaptation as the UE moves toward the cell edge.
+uplink:
+  # The simulated UE turns back at about 0 dB PUSCH SINR before losing the connection.
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell_chsim.cfg, handover.cfg]
+    parameters:
+      dl_bitrate: 0
+      ul_bitrate: 300.0e+6
+      nof_antennas_dl: 1
+      nof_antennas_ul: 1
+      traffic_duration: 50
+      speed: 30
+      ue_position: [30, 0]
+      max_distance: 450
+      ref_signal_power: -16
+      # Raises the UL digital level, so the PUCCH samples are not rounded to zero.
+      ul_power_attenuation: 20
+      # Simulated DL noise (dBm/Hz). 0 leaves it unset, so lteue uses its default of -174 dBm/Hz.
+      noise_spd: 0
+      # Noise added to the UL samples sent to the gNB, relative to digital full scale. 0 adds no noise.
+      ul_noise_spd: -151.5
+      # No propagation delay: otherwise the UL timing error grows as the UE moves away and lowers the PUSCH SINR until
+      # the next TA command.
+      delay_sim: false
+      pdcch_decode_threshold: 0
+      save_ue_states: true
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, srs_periodic_wband.yml, olla.yml, du_perf.yml, schedtrace.yml]
+    parameters:
+      nof_antennas_dl: 1
+      nof_antennas_ul: 1
+      olla_max_snr_offset: 15
+      # 5 times the default step, so the UL OLLA backs off within about 0.6 s instead of 3 s when the top 256QAM MCS
+      # fail.
+      olla_snr_inc_step: 0.005
+      olla_max_cqi_offset: 8
+      # 5 times the default step, as in the UL.
+      olla_cqi_inc_step: 0.005
+  core:
+    config: [baseline.cfg]
+  feature_ids: [MVP-PERF-THR-5a, MVP-PERF-THR-5b, MVP-PERF-THR-5c, DU-GEN-6, DU-GEN-8]
+  criteria:
+    du.ul_bitrate_gt: 30.0e+6
+    du.ul_max_mcs_ge: 27
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+
+# Measure uplink coverage with closed-loop PUSCH power control targeting 10 dB SINR.
+uplink_power_control:
+  # The UE turns back when power headroom reaches about -4 dB.
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell_chsim.cfg, handover.cfg]
+    parameters:
+      dl_bitrate: 0
+      ul_bitrate: 300.0e+6
+      nof_antennas_dl: 1
+      nof_antennas_ul: 1
+      traffic_duration: 34
+      speed: 30
+      ue_position: [30, 0]
+      max_distance: 313
+      ref_signal_power: -16
+      ul_power_attenuation: 20
+      noise_spd: 0
+      ul_noise_spd: -151.5
+      delay_sim: false
+      pdcch_decode_threshold: 0
+      save_ue_states: true
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, srs_periodic_wband.yml, olla.yml, closed_loop_pc.yml, du_perf.yml, schedtrace.yml]
+    parameters:
+      nof_antennas_dl: 1
+      nof_antennas_ul: 1
+      # Same OLLA settings as uplink, so that the tests can be compared.
+      olla_max_snr_offset: 15
+      olla_snr_inc_step: 0.005
+      olla_max_cqi_offset: 8
+      olla_cqi_inc_step: 0.005
+  core:
+    config: [baseline.cfg]
+  feature_ids: [MVP-PERF-THR-5a, MVP-PERF-THR-5b, MVP-PERF-THR-5c, MVP-FUNC-BAS-16-3]
+  criteria:
+    du.ul_bitrate_gt: 15.0e+6
+    du.ul_max_mcs_ge: 27
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+
+# Reduce PUSCH bandwidth when power headroom turns negative during the coverage run.
+uplink_phr_power_control:
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell_chsim.cfg, handover.cfg]
+    parameters:
+      dl_bitrate: 0
+      ul_bitrate: 300.0e+6
+      nof_antennas_dl: 1
+      nof_antennas_ul: 1
+      traffic_duration: 34
+      speed: 30
+      ue_position: [30, 0]
+      max_distance: 313
+      ref_signal_power: -16
+      ul_power_attenuation: 20
+      noise_spd: 0
+      ul_noise_spd: -151.5
+      delay_sim: false
+      pdcch_decode_threshold: 0
+      save_ue_states: true
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, srs_periodic_wband.yml, olla.yml, closed_loop_pc_phr.yml, du_perf.yml, schedtrace.yml]
+    parameters:
+      nof_antennas_dl: 1
+      nof_antennas_ul: 1
+      olla_max_snr_offset: 15
+      olla_snr_inc_step: 0.005
+      olla_max_cqi_offset: 8
+      olla_cqi_inc_step: 0.005
+  core:
+    config: [baseline.cfg]
+  feature_ids: [MVP-PERF-THR-5a, MVP-PERF-THR-5b, MVP-PERF-THR-5c, MVP-FUNC-BAS-16-3]
+  criteria:
+    du.ul_bitrate_gt: 15.0e+6
+    du.ul_max_mcs_ge: 27
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+
+# Exercise closed-loop uplink power control with PUCCH formats 0 and 2.
+closed_loop_pc: &base_config
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 10.0e+6
+      ul_bitrate: 10.0e+6
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, closed_loop_pc.yml, pucch_config.yml]
+    parameters:
+      prach_config_index: 159
+      pucch_format: f0_and_f2
+  core:
+    config: [baseline.cfg]
+  feature_ids: [MVP-FUNC-BAS-16-3]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    du.nof_pucch_f0f1_invalid_harqs_le: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+
+# Exercise closed-loop uplink power control with PUCCH formats 1 and 3.
+closed_loop_pc_f1f3:
+  <<: *base_config
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, closed_loop_pc.yml, pucch_config.yml]
+    parameters:
+      prach_config_index: 159
+      pucch_format: f1_and_f3
+
+# Exercise closed-loop uplink power control on a 50 MHz band n3 FDD cell.
+closed_loop_pc_fdd:
+  <<: *base_config
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 10.0e+6
+      ul_bitrate: 10.0e+6
+      dl_nr_arfcn: 368500
+      ssb_nr_arfcn: 364090
+      band: 3
+      bandwidth: 50
+      common_scs: 15
+  gnb:
+    config: [cu_cp.yml, du.yml, closed_loop_pc.yml, pucch_config.yml]
+    parameters:
+      dl_nr_arfcn: 368500
+      bandwidth: 50
+      band: 3
+      common_scs: 15
+      pucch_format: f0_and_f2

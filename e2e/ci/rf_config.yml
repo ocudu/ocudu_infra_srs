@@ -2,73 +2,73 @@
 # SPDX-License-Identifier: BSD-3-Clause-Open-MPI
 
 paging:
-  stage: mobility
+  stage: access
   extends: .rf_e2e
   rules:
     - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^rf/
     - when: manual
       allow_failure: true
   variables:
-    KEYWORDS: "mobility.paging."
+    KEYWORDS: "access.paging."
     TESTBED: dynamic
     MARKERS: "(rf or android) and not weekly"
 
-bands:
-  stage: singleue
+reattach_and_drx:
+  stage: access
   extends: .rf_e2e
   rules:
     - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^rf/
     - when: manual
       allow_failure: true
   variables:
-    KEYWORDS: "singleue.bands."
+    KEYWORDS: "access.reattach_and_drx."
     TESTBED: dynamic
     MARKERS: "(rf or android) and not weekly"
 
-bandwiths:
-  stage: singleue
+carrier_bandwidths:
+  stage: radio
   extends: .rf_e2e
   rules:
     - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^rf/
     - when: manual
       allow_failure: true
   variables:
-    KEYWORDS: "singleue.bandwiths."
+    KEYWORDS: "radio.carrier_bandwidths."
     TESTBED: dynamic
     MARKERS: "(rf or android) and not weekly"
 
-gbr_vonr:
-  stage: singleue
+nr_bands:
+  stage: radio
   extends: .rf_e2e
   rules:
     - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^rf/
     - when: manual
       allow_failure: true
   variables:
-    KEYWORDS: "singleue.gbr_vonr."
+    KEYWORDS: "radio.nr_bands."
     TESTBED: dynamic
     MARKERS: "(rf or android) and not weekly"
 
-phy_configs:
-  stage: singleue
+phy_channels:
+  stage: radio
   extends: .rf_e2e
   rules:
     - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^rf/
     - when: manual
       allow_failure: true
   variables:
-    KEYWORDS: "singleue.phy_configs."
+    KEYWORDS: "radio.phy_channels."
     TESTBED: dynamic
     MARKERS: "(rf or android) and not weekly"
 
-ping:
-  stage: singleue
+voice_bearers:
+  stage: services
   extends: .rf_e2e
   rules:
     - if: $CI_PIPELINE_SCHEDULE_DESCRIPTION =~ /^rf/
     - when: manual
       allow_failure: true
   variables:
-    KEYWORDS: "singleue.ping."
+    KEYWORDS: "services.voice_bearers."
     TESTBED: dynamic
     MARKERS: "(rf or android) and not weekly"

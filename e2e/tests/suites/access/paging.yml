@@ -1,0 +1,267 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# Paging and reconnection from RRC_IDLE and RRC_INACTIVE across simulated and over-the-air testbeds.
+
+# Page an RRC_IDLE UE in response to downlink data and verify the UE reconnects.
+rrc_idle_mt: &baseline
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell.cfg, paging.cfg]
+    parameters:
+      dl_bitrate: 10.0e+3
+      nof_paging: 1
+  gnb:
+    config: &baseline_gnb_config [cu_cp.yml, du.yml, tdd_default.yml, inactivity_timer.yml, mac_pcap.yml]
+    parameters:
+      time_multiplier: &time_multiplier 10
+  core:
+    config: &core_config [baseline.cfg]
+    parameters:
+      time_multiplier: *time_multiplier
+  feature_ids: [MVP-FUNC-BAS-16-1, MVP-FUNC-MOB-11]
+  criteria:
+    <<: &base_criteria
+      all.errors_le: 0
+      all.warnings_le: 0
+      du.dl_bitrate_gt: 0
+      du.ul_bitrate_gt: 0
+      du.nof_ko_dl_le: 0
+      ue.nof_ko_dl_le: 0
+      du.nof_ko_ul_le: 0
+      ue.nof_ko_ul_le: 0
+      du.nof_reestablishments_request_eq: 0
+      core.nof_pdu_session_establishment_accept_eq: 1
+      core.nof_nas_deregistration_accept_eq: 1 # a lost Deregistration Request ends in a switch-off deregistration, which the AMF does not accept
+      du.nof_error_indications_le: 0
+      du.nof_ues_at_stop_eq: 0
+    core.nof_ng_paging_eq: 1
+    du.nof_paging_eq: 2 # 1 suspend/resume x 2 PCCH Paging messages
+    core.nof_nas_service_accept_eq: 1
+
+# Page an RRC_IDLE UE with DRX configured and verify it receives data.
+drx: &drx
+  <<: *baseline
+  gnb:
+    config: &drx_gnb_config [cu_cp.yml, du.yml, tdd_default.yml, drx.yml, mac_pcap.yml, inactivity_timer.yml]
+    parameters:
+      time_multiplier: *time_multiplier
+  feature_ids: [MVP-FUNC-BAS-16-1, MVP-FUNC-SVCS-16-6]
+  criteria:
+    <<: *base_criteria
+    core.nof_ng_paging_eq: 1
+    du.nof_paging_eq: 2  # 1 suspend/resume x 2 PCCH Paging messages
+    du.drx_long_cycle_eq: 7 # this is the coded value that corresponds to 80 ms
+    core.nof_nas_service_accept_eq: 1
+
+# Page an RRC_IDLE UE with extended DRX configured and verify it receives data.
+edrx: &edrx
+  <<: *baseline
+  gnb:
+    config: &edrx_gnb_config [cu_cp.yml, du.yml, tdd_default.yml, edrx.yml, mac_pcap.yml, inactivity_timer.yml]
+    parameters:
+      time_multiplier: *time_multiplier
+  feature_ids: [MVP-FUNC-BAS-16-1, MVP-FUNC-MOB-11, DU-GEN-10]
+  criteria:
+    <<: *base_criteria
+    core.nof_ng_paging_eq: 1
+    du.nof_paging_eq: 2  # 1 suspend/resume x 2 PCCH Paging messages
+    core.nof_nas_service_accept_eq: 1
+
+# Repeat downlink-triggered paging and reconnection from RRC_IDLE.
+rrc_idle_mt_multi: &rrc_idle_mt_multi
+  <<: *baseline
+  ue_sim: &multi_paging_ue_config
+    config: [1cell.cfg, paging.cfg]
+    parameters:
+      dl_bitrate: 10.0e+3
+      nof_paging: 3
+  criteria:
+    <<: *base_criteria
+    core.nof_ng_paging_eq: 3
+    du.nof_paging_eq: 6  # 1 suspend/resume x 2 PCCH Paging messages
+    core.nof_nas_service_accept_eq: 3
+
+# Verify an RRC_IDLE UE reconnects when it has uplink data to send.
+rrc_idle_mo: &rrc_idle_mo
+  <<: *baseline
+  ue_sim: &mo_initiate_ue_config
+    config: [1cell.cfg, mo_initiate.cfg]
+    parameters:
+      ul_bitrate: 10.0e+3
+  feature_ids: [MVP-FUNC-MOB-11]
+  criteria:
+    <<: *base_criteria
+    core.nof_ng_paging_eq: 0
+    du.nof_paging_eq: 0
+    core.nof_nas_service_accept_eq: 1
+
+# Page a suspended UE and verify it resumes the connection for downlink traffic.
+rrc_inactive_mt: &rrc_inactive_mt
+  <<: *baseline
+  ue_sim:
+    config: [1cell.cfg, paging.cfg]
+    parameters:
+      dl_bitrate: 10.0e+3
+      nof_paging: 1
+  gnb:
+    config: &rrc_inactive_gnb_config [cu_cp.yml, du.yml, tdd_default.yml, rrc_inactive.yml, mac_pcap.yml]
+    parameters:
+      time_multiplier: *time_multiplier
+  feature_ids: [MVP-FUNC-BAS-16-1, MVP-FUNC-MOB-10]
+  criteria:
+    <<: *base_criteria
+    core.nof_ng_paging_eq: 0 # RRC_INACTIVE keeps N2 up
+    du.nof_rrc_suspend_eq: 2 # 1 per paging + 1 before the UE deregisters from RRC_INACTIVE
+    du.nof_paging_eq: 2 # 1 suspend/resume x 2 PCCH Paging messages
+    du.nof_rrc_resume_complete_eq: 2 # 1 per paging + 1 to deregister
+
+# Exercise repeated suspend and resume cycles through downlink-triggered RAN paging.
+rrc_inactive_mt_multi: &rrc_inactive_mt_multi
+  <<: *baseline
+  ue_sim: *multi_paging_ue_config
+  gnb:
+    config: *rrc_inactive_gnb_config
+    parameters:
+      time_multiplier: *time_multiplier
+  feature_ids: [MVP-FUNC-BAS-16-1, MVP-FUNC-MOB-10]
+  criteria:
+    <<: *base_criteria
+    core.nof_ng_paging_eq: 0 # RRC_INACTIVE keeps N2 up
+    du.nof_rrc_suspend_eq: 4 # 1 per paging + 1 before the UE deregisters from RRC_INACTIVE
+    du.nof_paging_eq: 6 # 3 suspend/resume cycles x 2 PCCH Paging messages
+    du.nof_rrc_resume_complete_eq: 4 # 1 per paging + 1 to deregister
+
+# Verify uplink data triggers RRC resume from RRC_INACTIVE without paging.
+rrc_inactive_mo: &rrc_inactive_mo
+  <<: *baseline
+  ue_sim: *mo_initiate_ue_config
+  gnb:
+    config: *rrc_inactive_gnb_config
+    parameters:
+      time_multiplier: *time_multiplier
+  feature_ids: [MVP-FUNC-MOB-10]
+  criteria:
+    <<: *base_criteria
+    core.nof_ng_paging_eq: 0 # RRC_INACTIVE keeps N2 up
+    du.nof_rrc_suspend_eq: 1
+    du.nof_paging_eq: 0
+    du.nof_rrc_resume_complete_eq: 1
+
+# On split 7.2, page an RRC_IDLE UE in response to downlink data and verify the UE reconnects.
+rrc_idle_mt_rt:
+  <<: *baseline
+  request: s72
+  gnb:
+    config: *baseline_gnb_config
+  core:
+    config: *core_config
+
+# On split 7.2, page an RRC_IDLE UE with DRX configured and verify it receives data.
+drx_rt:
+  <<: *drx
+  request: s72
+  gnb:
+    config: *drx_gnb_config
+  core:
+    config: *core_config
+
+# On split 7.2, page an RRC_IDLE UE with extended DRX configured and verify it receives data.
+edrx_rt:
+  <<: *edrx
+  request: s72
+  gnb:
+    config: *edrx_gnb_config
+  core:
+    config: *core_config
+
+# On split 7.2, repeat downlink-triggered paging and reconnection from RRC_IDLE.
+rrc_idle_mt_multi_rt:
+  <<: *rrc_idle_mt_multi
+  request: s72
+  gnb:
+    config: *baseline_gnb_config
+  core:
+    config: *core_config
+
+# On split 7.2, verify an RRC_IDLE UE reconnects when it has uplink data to send.
+rrc_idle_mo_rt:
+  <<: *rrc_idle_mo
+  request: s72
+  gnb:
+    config: *baseline_gnb_config
+  core:
+    config: *core_config
+
+# On split 7.2, page a suspended UE and verify it resumes the connection for downlink traffic.
+rrc_inactive_mt_rt:
+  <<: *rrc_inactive_mt
+  request: s72
+  gnb:
+    config: *rrc_inactive_gnb_config
+  core:
+    config: *core_config
+
+# On split 7.2, exercise repeated suspend and resume cycles through downlink-triggered RAN paging.
+rrc_inactive_mt_multi_rt:
+  <<: *rrc_inactive_mt_multi
+  request: s72
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, rrc_inactive.yml, mac_pcap.yml, ofh_busy_waiting.yml]
+  core:
+    config: *core_config
+
+# On split 7.2, verify uplink data triggers RRC resume from RRC_INACTIVE without paging.
+rrc_inactive_mo_rt:
+  <<: *rrc_inactive_mo
+  request: s72
+  gnb:
+    config: *rrc_inactive_gnb_config
+  core:
+    config: *core_config
+
+# Page a commercial UE in RRC_IDLE over the air on band n3 and verify downlink traffic.
+cots_band_3: &cots_baseline
+  template: paging.test_gnb
+  request: android_b200
+  gnb:
+    config: [cu_cp.yml, du.yml, inactivity_timer.yml, mac_pcap.yml]
+    parameters:
+      band: 3
+      dl_nr_arfcn: 368500
+      bandwidth: 10
+      common_scs: 15
+      sample_rate: 11520000
+      gnb_id_bit_length: 22
+      slice_sd: ""
+      cu_cp_report_period: 5000
+      log_level: warning
+  core:
+    parameters:
+      log_level: warning
+  criteria:
+    du.nof_paging_eq: 2
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.max_late_dl_harqs_le: 0
+    du.max_late_ul_harqs_le: 0
+    du.nof_error_indications_le: 0
+    du.nof_reestablishments_request_eq: 0
+    all.errors_le: 0
+
+# Page a commercial UE in RRC_IDLE over the air on band n78 and verify downlink traffic.
+cots_band_78:
+  <<: *cots_baseline
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, inactivity_timer.yml, mac_pcap.yml]
+    parameters:
+      gnb_id_bit_length: 22
+      cu_cp_report_period: 5000
+      slice_sd: ""
+      log_level: warning
+      band: 78
+      dl_nr_arfcn: 632628
+      bandwidth: 20
+      common_scs: 30
+      sample_rate: 23040000

@@ -1,0 +1,276 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# Radio profiles, throughput, and scheduler load with internal test UEs and dummy RU or FAPI paths.
+
+# Run internal test UEs with traffic in the rank-1 SISO profile.
+siso_ri1: &base_config
+  template: test_mode.test_gnb
+  request: test_mode_ue
+  parameters:
+    duration: 100
+  gnb:
+    config: &gnb_config [cu_cp.yml, du.yml, tdd_72.yml, 2ue.yml, test_mode.yml]
+    parameters: &gnb_parameters
+      band: 78
+      bandwidth: 20
+      common_scs: 30
+      dl_nr_arfcn: 625000
+      min_k1_k2: 2
+      slice_sd: ""
+      cu_cp_report_period: 5000
+      log_level: warning
+      nof_antennas_dl: 1
+      nof_antennas_ul: 1
+      test_ue_ri: 1
+  criteria:
+    <<: &base_criteria
+      du.dl_bitrate_gt: 60.0e+6
+      du.ul_bitrate_gt: 10.0e+6
+      du.nof_ko_dl_le: 0
+      du.nof_ko_ul_le: 0
+      du.dl_avg_ri_ge: 0.5
+      du.ul_avg_ri_ge: 0.5
+      du.nof_conres_issues_eq: 0
+      du.nof_error_indications_le: 0
+      du.dl_max_mcs_ge: 27
+      du.ul_max_mcs_ge: 27
+      all.errors_le: 0
+      all.warnings_le: 0
+
+# Run internal test UEs with traffic at rank 1 on a 2x2 MIMO cell.
+mimo_2x2_ri1:
+  <<: *base_config
+  gnb:
+    config: *gnb_config
+    parameters:
+      <<: *gnb_parameters
+      nof_antennas_dl: 2
+      nof_antennas_ul: 2
+      test_ue_ri: 1
+
+# Run internal test UEs with traffic at rank 2 on a 2x2 MIMO cell.
+mimo_2x2_ri2:
+  <<: *base_config
+  gnb:
+    config: *gnb_config
+    parameters:
+      <<: *gnb_parameters
+      nof_antennas_dl: 2
+      nof_antennas_ul: 2
+      test_ue_ri: 2
+  criteria:
+    <<: *base_criteria
+    du.dl_bitrate_gt: 120.0e+6
+    du.dl_avg_ri_ge: 1.5
+
+# Run internal test UEs with traffic at rank 1 on a 4x4 MIMO cell.
+mimo_4x4_ri1:
+  <<: *base_config
+  gnb:
+    config: *gnb_config
+    parameters:
+      <<: *gnb_parameters
+      nof_antennas_dl: 4
+      nof_antennas_ul: 4
+      test_ue_ri: 1
+
+# Run internal test UEs with traffic at rank 2 on a 4x4 MIMO cell.
+mimo_4x4_ri2:
+  <<: *base_config
+  gnb:
+    config: *gnb_config
+    parameters:
+      <<: *gnb_parameters
+      nof_antennas_dl: 4
+      nof_antennas_ul: 4
+      test_ue_ri: 2
+  criteria:
+    <<: *base_criteria
+    du.dl_bitrate_gt: 120.0e+6
+    du.dl_avg_ri_ge: 1.5
+
+# Run internal test UEs with traffic at rank 3 on a 4x4 MIMO cell.
+mimo_4x4_ri3:
+  <<: *base_config
+  gnb:
+    config: *gnb_config
+    parameters:
+      <<: *gnb_parameters
+      nof_antennas_dl: 4
+      nof_antennas_ul: 4
+      test_ue_ri: 3
+  criteria:
+    <<: *base_criteria
+    du.dl_bitrate_gt: 150.0e+6
+    du.dl_avg_ri_ge: 2.5
+
+# Run internal test UEs with traffic at rank 4 on a 4x4 MIMO cell.
+mimo_4x4_ri4:
+  <<: *base_config
+  gnb:
+    config: *gnb_config
+    parameters:
+      <<: *gnb_parameters
+      nof_antennas_dl: 4
+      nof_antennas_ul: 4
+      test_ue_ri: 4
+  criteria:
+    <<: *base_criteria
+    du.dl_bitrate_gt: 200.0e+6
+    du.dl_avg_ri_ge: 3.5
+
+# Exercise DU-high scheduling with FAPI dummy, a free-running clock, ten cells, and two configured
+# test UEs.
+fapi_dummy_free_running_10cell_2ue:
+  # The free-running clock uses blocking DU-high processing, so this case runs without RTSan.
+  template: test_mode.test_gnb_no_core
+  request: test_mode_ue
+  parameters:
+    duration: 100
+  gnb:
+    config: [fapi_dummy.yml, test_mode.yml, 10cell.yml, du.yml]
+    parameters:
+      band: 256
+      bandwidth: 5
+      common_scs: 15
+      dl_nr_arfcn: 437000
+      log_level: warning
+      nof_antennas_dl: 1
+      nof_antennas_ul: 1
+      nof_test_ues: 2
+      test_ue_ri: 1
+      fapi_dummy_clock: free_running
+  # The bitrate depends on the CPU of the testbed, so it is only checked that traffic flows.
+  criteria:
+    du.dl_bitrate_gt: 1.0e+6
+    du.ul_bitrate_gt: 1.0e+6
+    du.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    du.nof_conres_issues_eq: 0
+    du.max_late_dl_harqs_le: 0
+    du.max_late_ul_harqs_le: 0
+    all.warnings_le: 0
+    all.errors_le: 0
+
+# Measure peak traffic rate in a single cell with a dummy RU.
+ru_dummy: &ru_config
+  template: test_mode.test_gnb_no_core
+  request: test_mode_ru
+  parameters:
+    duration: 100
+  gnb:
+    config: [ru_dummy.yml, test_mode.yml, max_mcs.yml, du.yml]
+    parameters:
+      band: 39
+      bandwidth: 100
+      common_scs: 30
+      dl_nr_arfcn: 381500
+      log_level: warning
+      nof_antennas_dl: 4
+      nof_antennas_ul: 4
+      nof_test_ues: 16
+      test_ue_ri: 4
+      pusch_dec_max_iterations: 2
+  criteria: &ru_criteria
+    du.dl_bitrate_gt: 1.0e+9
+    du.ul_bitrate_gt: 100.0e+6
+    du.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    du.nof_conres_issues_eq: 0
+    du.max_late_dl_harqs_le: 0
+    du.max_late_ul_harqs_le: 0
+    all.warnings_le: 0
+    all.errors_le: 0
+
+# Exercise scheduler load with a dummy RU, ten cells, and 50 configured test UEs.
+ru_dummy_10cell_50ue:
+  <<: *ru_config
+  parameters:
+    duration: 100
+  gnb:
+    config: [ru_dummy.yml, test_mode.yml, 10cell.yml, du.yml]
+    parameters:
+      band: 256
+      bandwidth: 5
+      common_scs: 15
+      dl_nr_arfcn: 437000
+      log_level: warning
+      nof_antennas_dl: 1
+      nof_antennas_ul: 1
+      nof_test_ues: 50
+      test_ue_ri: 1
+      pusch_dec_max_iterations: 6
+  criteria:
+    <<: *ru_criteria
+    du.dl_bitrate_gt: 180.0e+6
+    du.ul_bitrate_gt: 180.0e+6
+
+# Exercise real-time dummy-RU scheduling with a fully populated cell.
+many_ues:
+  <<: *ru_config
+  gnb:
+    config: &many_ues_config [ru_dummy.yml, test_mode.yml, du_perf.yml, 1000ue.yml, tdd_63.yml, du.yml, schedtrace.yml]
+    parameters: &many_ues_parameters
+      band: 78
+      bandwidth: 100
+      common_scs: 30
+      dl_nr_arfcn: 625000
+      log_level: warning
+      nof_antennas_dl: 4
+      nof_antennas_ul: 4
+      nof_test_ues: 800
+      test_ue_ri: 4
+      pusch_dec_max_iterations: 2
+
+# Cycle many internal UEs through creation, traffic, and removal with a dummy RU.
+many_ues_attach_detach:
+  <<: *ru_config
+  gnb:
+    config: *many_ues_config
+    parameters:
+      <<: *many_ues_parameters
+      attach_detach_duration_ms: 5000
+      attach_detach_guard_duration_ms: 3000
+  criteria:
+    <<: *ru_criteria
+    du.dl_bitrate_gt: 700.0e+6
+    du.ul_bitrate_gt: 90.0e+6
+
+# Measure one cell's peak traffic rate with FAPI dummy replacing the PHY and RU.
+fapi_dummy:
+  <<: *ru_config
+  gnb:
+    config: [fapi_dummy.yml, test_mode.yml, max_mcs.yml, du.yml]
+    parameters:
+      band: 39
+      bandwidth: 100
+      common_scs: 30
+      dl_nr_arfcn: 381500
+      log_level: warning
+      nof_antennas_dl: 4
+      nof_antennas_ul: 4
+      nof_test_ues: 16
+      test_ue_ri: 4
+
+# Exercise real-time DU-high scheduling with FAPI dummy and a fully populated cell.
+fapi_dummy_many_ues:
+  <<: *ru_config
+  gnb:
+    config: &fapi_dummy_many_ues_config [fapi_dummy.yml, test_mode.yml, du_perf.yml, 1000ue.yml, tdd_63.yml, du.yml, schedtrace.yml]
+    parameters:
+      <<: *many_ues_parameters
+
+# Cycle many internal UEs through creation, traffic, and removal with FAPI dummy.
+fapi_dummy_many_ues_attach_detach:
+  <<: *ru_config
+  gnb:
+    config: *fapi_dummy_many_ues_config
+    parameters:
+      <<: *many_ues_parameters
+      attach_detach_duration_ms: 5000
+      attach_detach_guard_duration_ms: 3000
+  criteria:
+    <<: *ru_criteria
+    du.dl_bitrate_gt: 700.0e+6
+    du.ul_bitrate_gt: 90.0e+6

@@ -7,8 +7,9 @@ stages:
   - build
   - e2e
   - viavi
+  - access
   - mobility
-  - multiue
-  - redcap
-  - singleue
+  - radio
+  - services
+  - traffic_and_load
   - interop

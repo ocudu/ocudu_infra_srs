@@ -1,0 +1,339 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# Random access procedures, preamble formats, and PRACH occasions across TDD, FDD, and split 7.2.
+
+# Exercise two-step random access using MsgA and MsgB.
+two_step_rach:
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 10.0e+6
+      ul_bitrate: 10.0e+6
+      traffic_duration: 2
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_63.yml, two_step_rach.yml, mac_pcap.yml]
+  core:
+    config: [baseline.cfg]
+  feature_ids: [MVP-FUNC-RACH-16-2]
+  markers: [xfail]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    du.total_prach_preambles_eq: 1
+    du.two_step_prachs_detected_eq: 1
+    ue.nof_prach_sent_eq: 1
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+
+# Verify random access preambles are answered across multiple PRACH occasions in a slot.
+prach_td_occasions: &prach_td_occasions
+  # Each UE picks one of eight occasions at random. The initial preamble must be answered.
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell.cfg, udp_multiue.cfg]
+    parameters: &prach_td_occasions_ue_params
+      nof_ue: 8
+      # Far enough apart that two preambles never contend.
+      power_on_stagger_delay: 1.0
+      traffic_duration: 2
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, prach_td_occasions.yml, mac_pcap.yml]
+  core:
+    config: [baseline.cfg]
+  criteria:
+    <<: &prach_td_occasions_criteria
+      du.prach_configuration_index_eq: 81
+      # The UEs used more than the first occasion of the slot.
+      du.nof_prach_td_occasions_gt: 1
+      du.total_prach_preambles_eq: 8
+      core.nof_pdu_session_establishment_accept_eq: 8
+      du.nof_reestablishments_request_eq: 0
+      du.nof_error_indications_le: 0
+      du.nof_ues_at_stop_eq: 0
+      all.errors_le: 0
+      all.warnings_le: 0
+    ue.nof_prach_sent_eq: 8
+
+# Verify the DU requests each PRACH time-domain occasion over the fronthaul and UEs can access the
+# cell.
+prach_td_occasions_s72:
+  <<: *prach_td_occasions
+  request: s72
+  ue_sim:
+    config: [1cell.cfg, udp_multiue.cfg]
+    parameters:
+      <<: *prach_td_occasions_ue_params
+      pdcch_decode_threshold: 0.0
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, prach_td_occasions.yml, mac_pcap.yml]
+    parameters:
+      prach_multiple_td_occasions: true
+  # Over s72 a preamble is occasionally not detected (cause unknown, see ocudu#1122) and the UE sends it again.
+  criteria:
+    <<: *prach_td_occasions_criteria
+    ue.nof_prach_sent_le: 10
+
+# Check random access with the PRACH format B4 profile.
+prach_config_b4: &phy_configs_base_config
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 10.0e+6
+      ul_bitrate: 10.0e+6
+      traffic_duration: 2
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, prach_config.yml, mac_pcap.yml]
+    parameters:
+      prach_config_index: 159
+      zero_correlation_zone: 0
+  core:
+    config: [baseline.cfg]
+  feature_ids: [MVP-FUNC-PHY-16-2]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    du.prach_configuration_index_eq: 159
+
+# Check random access with the PRACH format 0 profile.
+prach_config_0:
+  <<: *phy_configs_base_config
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_63.yml, prach_config.yml, mac_pcap.yml]
+    parameters:
+      prach_config_index: 7
+      zero_correlation_zone: 0
+  core:
+    config: [baseline.cfg]
+  feature_ids: [MVP-FUNC-PHY-16-2]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    du.prach_configuration_index_eq: 7
+
+# Check random access with the PRACH format 1 profile.
+prach_config_1:
+  <<: *phy_configs_base_config
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_27.yml, prach_config.yml, mac_pcap.yml]
+    parameters:
+      prach_config_index: 33
+      zero_correlation_zone: 0
+  feature_ids: [MVP-FUNC-PHY-16-2]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    du.prach_configuration_index_eq: 33
+
+# Check random access with the PRACH format A3 profile.
+prach_config_a3: &a3_base
+  <<: *phy_configs_base_config
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_63.yml, prach_config.yml, mac_pcap.yml]
+    parameters:
+      prach_config_index: 110
+      zero_correlation_zone: 0
+  feature_ids: [MVP-FUNC-PHY-16-2]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    du.prach_configuration_index_eq: 110
+
+# Repeat the PRACH format A3 case with PHY debugging and full logging enabled.
+prach_config_a3_full_log:
+  <<: *a3_base
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_63.yml, prach_config.yml, mac_pcap.yml, phy_rx_dump.yml]
+    parameters:
+      # Extra logs may slow the FAPI processor down.
+      warning_allowlist:
+        - Real-time failure in FAPI
+      prach_config_index: 110
+      zero_correlation_zone: 0
+      phy_rx_symbols_pusch_threshold_sinr_db: 55
+      phy_rx_symbols_pusch_on_ko: false
+      phy_rx_symbols_pusch_threshold_iter: 7.2
+      phy_rx_symbols_prach_threshold_rssi_db: -14
+  markers: [xfail]
+
+# Check random access with the PRACH format C0 profile.
+prach_config_c0:
+  <<: *phy_configs_base_config
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, prach_config.yml, mac_pcap.yml]
+    parameters:
+      prach_config_index: 180
+      zero_correlation_zone: 0
+  feature_ids: [MVP-FUNC-PHY-16-2]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    du.prach_configuration_index_eq: 180
+
+# Check random access with the PRACH format C2 profile.
+prach_config_c2:
+  <<: *phy_configs_base_config
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_72.yml, prach_config.yml, mac_pcap.yml]
+    parameters:
+      prach_config_index: 189
+      zero_correlation_zone: 0
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    du.prach_configuration_index_eq: 189
+  feature_ids: [MVP-FUNC-PHY-16-2]
+
+# Exercise PRACH format 0 on a 50 MHz FDD cell.
+prach_config_0_fdd:
+  <<: &fdd_siso_base_config
+    template: ue_simulator.test_gnb
+    request: zmq_mme
+    core:
+      config: [baseline.cfg]
+  gnb:
+    config: [cu_cp.yml, du.yml, prach_config.yml, mac_pcap.yml]
+    parameters:
+      dl_nr_arfcn: 368500
+      bandwidth: 50
+      band: 3
+      common_scs: 15
+      prach_config_index: 12
+      zero_correlation_zone: 0
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 10.0e+3
+      ul_bitrate: 10.0e+3
+      dl_nr_arfcn: 368500
+      ssb_nr_arfcn: 364090
+      band: 3
+      bandwidth: 50
+      common_scs: 15
+      traffic_duration: 3
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    du.prach_configuration_index_eq: 12
+  feature_ids: [MVP-FUNC-PHY-16-2]
+
+# Exercise PRACH format 1 on a 50 MHz FDD cell.
+prach_config_1_fdd:
+  <<: *fdd_siso_base_config
+  markers: [asan, tsan]
+  gnb:
+    config: [cu_cp.yml, du.yml, prach_config.yml, mac_pcap.yml]
+    parameters:
+      dl_nr_arfcn: 368500
+      bandwidth: 50
+      band: 3
+      common_scs: 15
+      prach_config_index: 42
+      zero_correlation_zone: 0
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 10.0e+3
+      ul_bitrate: 10.0e+3
+      dl_nr_arfcn: 368500
+      ssb_nr_arfcn: 364090
+      band: 3
+      bandwidth: 50
+      common_scs: 15
+      traffic_duration: 3
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    du.prach_configuration_index_eq: 42
+  feature_ids: [MVP-FUNC-PHY-16-2]

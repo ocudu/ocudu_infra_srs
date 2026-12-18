@@ -1,0 +1,121 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# Control-plane load with concurrent traffic on DL-heavy and UL-heavy TDD patterns (TIFG v10.0 case 8.3).
+
+# Exercise concurrent attach, detach, and traffic under the DL-heavy TDD profile.
+tdd_dl_heavy:
+  <<: &base_config
+    template: ue_simulator.test_gnb
+    request: zmq_1000
+    core:
+      config: [baseline.cfg]
+  ue_sim:
+    config: [1cell_chsim.cfg, cplane_traffic_load.cfg]
+    parameters:
+      <<: &common_ue_params
+        dl_bitrate: 4.0e+5
+        ul_bitrate: 4.0e+4
+        traffic_duration: 100
+        cycle_traffic_duration: 4
+        cycle_off_duration: 6
+        log_level: warning
+        pdcch_decode_threshold: 0.5
+        power_on_stagger_delay: 0.02 # 50 UE/s per group
+        rx_to_tx_latency: 2
+      nof_ue_static: &nof_ue_static 800
+      nof_ue_cycling: &nof_ue_cycling 200
+  gnb:
+    config: [cu_cp.yml, vonr_qos.yml, du.yml, 1000ue.yml, tdd_72.yml, prach_config.yml, inactivity_timer.yml]
+    parameters:
+      <<: [&common_gnb_params {log_level: warning, discard_timer: -1, pusch_dec_max_iterations: 6, pusch_max_ue_mcs: 20}, &tdd_gnb_params {min_k1_k2: 2}]
+      prach_config_index: 7
+      zero_correlation_zone: 1
+  feature_ids: [MVP-FUNC-TDD-16-4]
+  criteria:
+    <<: &common_criteria
+      du.dl_bitrate_gt: 0
+      du.ul_bitrate_gt: 0
+      du.nof_ko_dl_le: 5
+      du.nof_ko_ul_le: 500
+      du.nof_reestablishments_request_eq: 0
+      du.nof_handovers_eq: 0
+      du.max_late_dl_harqs_le: 0
+      du.max_late_ul_harqs_le: 0
+      du.nof_error_indications_le: 0
+      du.nof_ues_at_stop_eq: 0
+      core.nof_pdu_session_establishment_accept_eq: 0
+      all.errors_le: 0
+      all.warnings_le: 1
+    core.nof_pdu_session_establishment_accept_eq: &nof_ue_attaches 2400 # measured experimentally for traffic duration
+    du.dl_bitrate_gt: 140.0e+6
+    du.ul_bitrate_gt: 20.0e+6
+
+# Exercise concurrent attach, detach, and traffic under the UL-heavy TDD profile.
+tdd_ul_heavy:
+  <<: *base_config
+  ue_sim:
+    config: [1cell_chsim.cfg, cplane_traffic_load.cfg]
+    parameters:
+      <<: *common_ue_params
+      dl_bitrate: 1.0e+5
+      ul_bitrate: 1.0e+5
+      nof_ue_static: *nof_ue_static
+      nof_ue_cycling: *nof_ue_cycling
+  gnb:
+    config: [cu_cp.yml, du.yml, vonr_qos.yml, 1000ue.yml, tdd_27.yml, prach_config.yml, inactivity_timer.yml]
+    parameters:
+      <<: [*common_gnb_params, *tdd_gnb_params]
+      prach_config_index: 7
+      zero_correlation_zone: 1
+  feature_ids: [MVP-FUNC-TDD-16-1]
+  criteria:
+    <<: *common_criteria
+    core.nof_pdu_session_establishment_accept_eq: *nof_ue_attaches
+    du.dl_bitrate_gt: 70.0e+6
+    du.ul_bitrate_gt: 70.0e+6
+
+# Run steady traffic and attach/detach cycles with 1,000 UEs on a split-7.2 DL-heavy TDD cell.
+tdd_dl_heavy_rt:
+  <<: *base_config
+  request: s72_1000
+  ue_sim:
+    config: [1cell_chsim.cfg, cplane_traffic_load.cfg]
+    parameters:
+      nof_ue_static: *nof_ue_static
+      nof_ue_cycling: *nof_ue_cycling
+      dl_bitrate: 4.0e+5
+      ul_bitrate: 4.0e+4
+      traffic_duration: 100
+      cycle_traffic_duration: 4
+      cycle_off_duration: 6
+      power_on_stagger_delay: 0.02 # 50 UE/s per group
+      pdcch_decode_threshold: 0
+      nof_antennas_dl: 4
+      nof_antennas_ul: 1
+      log_level: warning
+      nb_threads_dl: 8
+      nb_threads_ul: 2
+  gnb:
+    config: [cu_cp.yml, vonr_qos.yml, du.yml, 1000ue.yml, tdd_72.yml, csi_offset_tdd_72.yml, prach_config.yml, inactivity_timer.yml, du_perf.yml, schedtrace.yml, mac_pcap_dlt.yml]
+    parameters:
+      <<: *common_gnb_params
+      pusch_dec_max_iterations: 2
+      prach_config_index: 7
+      zero_correlation_zone: 1
+      nof_antennas_dl: 4
+      nof_antennas_ul: 1
+      log_level: warning
+  core:
+    config: [baseline.cfg]
+    parameters:
+      log_level: warning
+  feature_ids: [MVP-PERF-ACC-2, MVP-PERF-RET-1, MVP-PERF-LOAD-2]
+  criteria:
+    <<: *common_criteria
+    core.nof_pdu_session_establishment_accept_eq: *nof_ue_attaches
+    du.nof_ko_dl_le: 50
+    du.nof_ko_ul_le: 50
+    all.warnings_le: 200
+    du.dl_bitrate_gt: 250.0e+6
+    du.ul_bitrate_gt: 25.0e+6

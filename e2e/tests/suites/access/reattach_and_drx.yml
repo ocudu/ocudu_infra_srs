@@ -1,0 +1,96 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# Over-the-air ping after reattachment and with connected-mode DRX enabled or disabled.
+
+# Verify ping connectivity after reattaching a commercial UE on band n3.
+band_3_reattach: &band_3_config
+  template: ping.test_gnb
+  parameters:
+    reattach_count: 2
+  request: android_b200
+  gnb:
+    config: [cu_cp.yml, du.yml]
+    parameters:
+      gnb_id_bit_length: 22
+      cu_cp_report_period: 5000
+      slice_sd: ""
+      log_level: warning
+      band: 3
+      dl_nr_arfcn: 368500
+      bandwidth: 10
+      common_scs: 15
+      sample_rate: 11520000
+  core:
+    parameters:
+      log_level: warning
+  criteria: &cots_criteria
+    du.dl_bitrate_gt: 0 # The ping itself is validated by the test template
+    du.ul_bitrate_gt: 0
+    du.max_late_dl_harqs_le: 0
+    du.max_late_ul_harqs_le: 0
+    du.nof_error_indications_le: 0
+    du.nof_reestablishments_request_eq: 0
+    all.errors_le: 0
+
+# Verify ping connectivity after reattaching a commercial UE on band n7.
+band_7_reattach:
+  template: ping.test_gnb
+  parameters:
+    reattach_count: 2
+  request: android_x300
+  gnb:
+    config: [cu_cp.yml, du.yml]
+    parameters:
+      gnb_id_bit_length: 22
+      time_multiplier: 0.5 # Throttles the DL, so that the SDR does not overflow
+      cu_cp_report_period: 5000
+      slice_sd: ""
+      log_level: warning
+      band: 7
+      dl_nr_arfcn: 536020
+      bandwidth: 20
+      common_scs: 15
+  core:
+    parameters:
+      log_level: warning
+  criteria: *cots_criteria
+
+# Verify a commercial UE keeps passing ping traffic with connected-mode DRX enabled.
+drx: &drx_config
+  <<: *band_3_config
+  template: ping.test_gnb
+  parameters:
+    ping_interval: 0.2
+  gnb:
+    config: [cu_cp.yml, du.yml, drx.yml, schedtrace.yml]
+    parameters:
+      gnb_id_bit_length: 22
+      cu_cp_report_period: 5000
+      slice_sd: ""
+      log_level: warning
+      band: 3
+      dl_nr_arfcn: 368500
+      bandwidth: 10
+      common_scs: 15
+  criteria:
+    <<: *cots_criteria
+    du.drx_long_cycle_eq: 7 # this is the coded value that corresponds to 80 ms
+
+# Verify the same ping flow with connected-mode DRX disabled.
+no_drx:
+  <<: *drx_config
+  gnb:
+    config: [cu_cp.yml, du.yml]
+    parameters:
+      gnb_id_bit_length: 22
+      cu_cp_report_period: 5000
+      slice_sd: ""
+      log_level: warning
+      band: 3
+      dl_nr_arfcn: 368500
+      bandwidth: 10
+      common_scs: 15
+  criteria:
+    <<: *cots_criteria
+    du.drx_long_cycle_eq: 0

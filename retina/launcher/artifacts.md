@@ -9,7 +9,7 @@ This document describes the artifact structure produced by the Retina launcher a
 ├── report.html                               # pytest-html report: all tests, pass/fail, links to per-test artifacts
 └── tests/
     └── <test_file>.py/                       # e.g. ue_simulator.py
-        └── <test_name>[<suite.param>]/       # e.g. test_gnb[functional.singleue.tdd_siso.baseline_gnb]
+        └── <test_name>[<suite.param>]/       # e.g. test_gnb[radio.cell_profiles_siso.baseline_gnb]
             ├── test.html                     # HTML index of this test folder (browser navigation)
             ├── testbed.json                  # Testbed topology used for this test
             └── <item>/                       # One folder per network element (gnb, ue, 5gc, cu, du, ...)

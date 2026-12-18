@@ -51,16 +51,18 @@ ocudu_infra_srs/e2e/tests/
 │   ├── test_loader.py
 │   └── ...
 ├── suites/             # <stage>/<job>.yml: one CI job per file, in every pipeline running it
-│   ├── singleue/
-│   │   ├── slicing.yml
-│   │   └── ...
-│   ├── multiue/
-│   │   ├── ping.yml
+│   ├── access/
+│   │   ├── paging.yml
 │   │   └── ...
 │   ├── mobility/
-│   │   ├── paging.yml
-│   │   ├── inter_ru_ho.yml
+│   │   ├── intra_du_handover.yml
 │   │   └── ...
+│   ├── radio/
+│   │   ├── carrier_bandwidths.yml
+│   │   └── ...
+│   ├── services/
+│   ├── traffic_and_load/
+│   └── interop/
 ├── # Test Templates
 ├── ue_simulator.py
 ├── viavi_simulator.py
@@ -82,7 +84,12 @@ Located at `infra_srs/e2e/tests/suites`:
 
 `stage_name/job_name.yml`
 
+Start each suite with a short description after the license header. Put a one- or two-line comment immediately above each case describing the behavior it exercises.
+
 ```yml
+# Handover between cells served by one DU.
+
+# Verify intra-frequency handover between RUs while the UE passes traffic.
 baseline: &base_config # Test Case
   # Selecting the test template
   template: ue_simulator.test_gnb
@@ -115,7 +122,7 @@ baseline: &base_config # Test Case
     all.errors_le: 0
     all.warnings_le: 0
 
-# Additional test cases can extend a base config with YAML anchors
+# Verify conditional handover between the same cells.
 conditional_ho:
   <<: *base_config
   gnb:
@@ -128,10 +135,10 @@ conditional_ho:
 Each test case key in the YAML maps to a full pytest test ID of the form `tests/<template_file>::<function>[<suite_path>.<test_case_key>]`, where `<suite_path>` is the dot-separated path of the suite file relative to `suites/`, e.g.:
 
 ```text
-tests/ue_simulator.py::test_gnb[singleue.fdd_siso.prach_config_1_fdd]
-│     │                │        │        │         └── test case key in the YAML
-│     │                │        │        └── suite file name (fdd_siso.yml)
-│     │                │        └── suite folder, that is the CI stage (singleue/)
+tests/ue_simulator.py::test_gnb[access.rach_and_prach.prach_config_1_fdd]
+│     │                │       │      │              └── test case key in the YAML
+│     │                │       │      └── suite file name (rach_and_prach.yml)
+│     │                │       └── suite folder, that is the CI stage (access/)
 │     │                └── function name in the test template
 │     └── test template file (see Test Templates above)
 └── e2e/tests/ root

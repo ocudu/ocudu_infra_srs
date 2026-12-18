@@ -1,0 +1,208 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# PDCCH, PDSCH, PUCCH, and PUSCH configuration and traffic checks.
+
+# Check uplink control with PUCCH formats 0 and 2.
+pucch_02:
+  <<: &base_config
+    template: ue_simulator.test_gnb
+    request: zmq_mme
+    ue_sim:
+      config: [1cell.cfg, udp_singleue.cfg]
+      parameters:
+        dl_bitrate: 10.0e+6
+        ul_bitrate: 10.0e+6
+        traffic_duration: 2
+    core:
+      config: [baseline.cfg]
+    criteria:
+      du.dl_bitrate_gt: 0
+      du.ul_bitrate_gt: 0
+      du.nof_ko_dl_le: 0
+      ue.nof_ko_dl_le: 0
+      du.nof_ko_ul_le: 0
+      ue.nof_ko_ul_le: 0
+      du.nof_reestablishments_request_eq: 0
+      core.nof_pdu_session_establishment_accept_eq: 1
+      du.nof_error_indications_le: 0
+      du.nof_ues_at_stop_eq: 0
+      all.errors_le: 0
+      all.warnings_le: 0
+      du.prach_configuration_index_eq: 159
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, pucch_config.yml, mac_pcap.yml]
+    parameters:
+      pucch_format: f0_and_f2
+  feature_ids: [DU-PHY-1]
+
+# Check uplink control with PUCCH formats 1 and 3.
+pucch_13:
+  <<: *base_config
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, pucch_config.yml, mac_pcap.yml]
+    parameters:
+      pucch_format: f1_and_f3
+  feature_ids: [DU-PHY-1]
+
+# Check uplink control with PUCCH formats 1 and 4.
+pucch_14:
+  <<: *base_config
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, pucch_config.yml, mac_pcap.yml]
+    parameters:
+      pucch_format: f1_and_f4
+  feature_ids: [DU-PHY-1]
+
+# Check PUCCH formats 1 and 2 with intra-slot frequency hopping.
+pucch_intraslot:
+  <<: *base_config
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, pucch_config_intraslot.yml, mac_pcap.yml]
+  feature_ids: [DU-GEN-3]
+
+# Exercise interleaved PDSCH VRB-to-PRB mapping with the simulated UE.
+pdsch_vrb:
+  # The simulated UE profile currently permits DL KOs and RLFs for this case.
+  <<: *base_config
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, pdsch_vrb.yml, mac_pcap.yml]
+    parameters:
+      warning_allowlist:
+        - MAC max KOs reached
+      prach_config_index: 159
+  feature_ids: [DU-PHY-8]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: .inf
+    ue.nof_ko_dl_le: .inf
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    du.prach_configuration_index_eq: 159
+
+# Exercise PDSCH resource allocation type 0 during traffic.
+pdsch_ra_type0:
+  <<: *base_config
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, pdsch_resource_allocation.yml, mac_pcap.yml]
+    parameters:
+      pdsch_resource_allocation: type0
+  feature_ids: [DU-PHY-8]
+
+# Exercise PDSCH resource allocation that can switch between types 0 and 1.
+pdsch_ra_dynamic_switch:
+  <<: *base_config
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, pdsch_resource_allocation.yml, mac_pcap.yml]
+    parameters:
+      pdsch_resource_allocation: dynamic_switch
+  feature_ids: [DU-PHY-8]
+
+# Check traffic with DMRS additional position set to 1.
+dmrs_1:
+  <<: *base_config
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, prach_config.yml, mac_pcap.yml]
+    parameters:
+      prach_config_index: 159
+      zero_correlation_zone: 0
+      dmrs_additional_pos: 1
+  feature_ids: [DU-PHY-3]
+
+# Check traffic with DMRS additional position set to 2.
+dmrs_2:
+  <<: *base_config
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, prach_config.yml, mac_pcap.yml]
+    parameters:
+      prach_config_index: 159
+      zero_correlation_zone: 0
+      dmrs_additional_pos: 2
+  feature_ids: [DU-PHY-3]
+
+# Check traffic with DMRS additional position set to 3.
+dmrs_3:
+  <<: *base_config
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, prach_config.yml, mac_pcap.yml]
+    parameters:
+      prach_config_index: 159
+      zero_correlation_zone: 0
+      dmrs_additional_pos: 3
+  feature_ids: [DU-PHY-3]
+
+# Check a three-symbol CORESET configuration with DMRS Type A position 3.
+coreset0_3symb:
+  <<: *base_config
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      # No 3-symbol CORESET#0 index keeps the SSB at the default ARFCN 624000.
+      ssb_nr_arfcn: 623712
+      dl_bitrate: 10.0e+6
+      ul_bitrate: 10.0e+6
+      traffic_duration: 2
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, coreset0_3symb.yml, mac_pcap.yml]
+  feature_ids: []
+
+# Verify PUSCH transform precoding is enabled while the UE passes uplink traffic.
+precoding:
+  <<: *base_config
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, precoding.yml]
+  feature_ids: [DU-PHY-7]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    du.transform_precoder_eq: 1 # Enabled
+
+# Verify interleaved PDSCH VRB-to-PRB mapping over the air on a 20 MHz n78 cell.
+cots_pdsch_vrb:
+  template: iperf.test_gnb
+  parameters:
+    protocol: udp
+    direction: bidirectional
+    ul_bitrate: 16.0e+6
+  request: android_b200
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, pdsch_vrb.yml]
+    parameters:
+      gnb_id_bit_length: 22
+      cu_cp_report_period: 5000
+      slice_sd: ""
+      log_level: warning
+      band: 78
+      dl_nr_arfcn: 632628
+      bandwidth: 20
+      common_scs: 30
+      sample_rate: 23040000
+  core:
+    parameters:
+      log_level: warning
+  feature_ids: [DU-PHY-8]
+  criteria:
+    du.dl_bitrate_gt: 8.0e+6
+    du.ul_bitrate_gt: 8.0e+6
+    du.max_late_dl_harqs_le: 0
+    du.max_late_ul_harqs_le: 0
+    du.nof_error_indications_le: 0
+    du.nof_reestablishments_request_eq: 0
+    all.errors_le: 0

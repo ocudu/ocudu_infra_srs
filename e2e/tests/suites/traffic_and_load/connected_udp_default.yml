@@ -1,0 +1,107 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# Concurrent connected UEs carrying UDP on the default TDD and FDD profiles (TIFG v10.0 case 8.1).
+
+# Keep 1,000 provisioned UEs connected with concurrent UDP flows on the baseline TDD profile.
+tdd: &base_config
+  template: ue_simulator.test_gnb
+  request: zmq_1000
+  ue_sim:
+    config: [1cell_chsim.cfg, udp_multiue.cfg]
+    parameters:
+      <<: &common_ue_params
+        traffic_duration: 10
+        log_level: warning
+        pdcch_decode_threshold: 0.24
+        rx_to_tx_latency: 2
+      nof_ue: &nof_ue 1000
+      power_on_stagger_delay: 0.007 # 142 UE/s
+      dl_bitrate: 4.0e+5
+      ul_bitrate: 0.9e+5
+  gnb:
+    config: [cu_cp.yml, du.yml, 1000ue.yml, tdd_default.yml, prach_config.yml, inactivity_timer.yml]
+    parameters:
+      <<:
+        - &common_gnb_params
+          log_level: warning
+        - &tdd_gnb_params
+          min_k1_k2: 2
+      prach_config_index: 162
+      zero_correlation_zone: 3
+  core:
+    config: [baseline.cfg]
+  feature_ids: [MVP-FUNC-TDD-16-2]
+  criteria:
+    <<: &common_criteria
+      du.dl_bitrate_gt: 0
+      du.ul_bitrate_gt: 0
+      du.nof_ko_dl_le: 5
+      du.nof_ko_ul_le: 200
+      du.nof_reestablishments_request_eq: 0
+      du.nof_handovers_eq: 0
+      du.max_late_dl_harqs_le: 0
+      du.max_late_ul_harqs_le: 0
+      du.nof_error_indications_le: 0
+      du.nof_ues_at_stop_eq: 0
+      core.nof_pdu_session_establishment_accept_eq: 0
+      all.errors_le: 0
+      all.warnings_le: 1
+    core.nof_pdu_session_establishment_accept_eq: *nof_ue
+    du.dl_bitrate_gt: 80.0e+6
+    du.ul_bitrate_gt: 30.0e+6
+
+# Exercise concurrent UDP from 128 UEs on a 20 MHz FDD cell.
+fdd:
+  <<: *base_config
+  ue_sim:
+    config: [1cell_chsim.cfg, udp_multiue.cfg]
+    parameters:
+      <<: *common_ue_params
+      nof_ue: 128
+      power_on_stagger_delay: 0.01 # 100 UE/s
+      dl_bitrate: 4.0e+5
+      ul_bitrate: 4.0e+5
+      band: 66
+      dl_nr_arfcn: 430000
+      ssb_nr_arfcn: 428650
+      bandwidth: 20
+      common_scs: 15
+  gnb:
+    config: [cu_cp.yml, du.yml, prach_config.yml, inactivity_timer.yml]
+    parameters:
+      band: 66
+      dl_nr_arfcn: 430000
+      bandwidth: 20
+      common_scs: 15
+      prach_config_index: 16
+      <<: *common_gnb_params
+  feature_ids: [MVP-FUNC-PHY-16-1]
+  criteria:
+    <<: *common_criteria
+    core.nof_pdu_session_establishment_accept_eq: 128
+    du.dl_bitrate_gt: 20.0e+6
+    du.ul_bitrate_gt: 20.0e+6
+
+# Exercise concurrent UDP with 4x4 MIMO and SRS enabled on the baseline TDD profile.
+tdd_srs:
+  <<: *base_config
+  ue_sim:
+    config: [1cell_chsim.cfg, udp_multiue.cfg]
+    parameters:
+      <<: *common_ue_params
+      nof_ue: *nof_ue
+      power_on_stagger_delay: 0.008 # 125 UE/s
+      dl_bitrate: 4.0e+5
+      ul_bitrate: 0.9e+5
+  gnb:
+    config: [cu_cp.yml, du.yml, 1000ue.yml, tdd_default.yml, prach_config.yml, inactivity_timer.yml, srs_narrowband.yml]
+    parameters:
+      <<: [*common_gnb_params, *tdd_gnb_params]
+      prach_config_index: 162
+      zero_correlation_zone: 3
+  criteria:
+    <<: *common_criteria
+    core.nof_pdu_session_establishment_accept_eq: *nof_ue
+    du.dl_bitrate_gt: 70.0e+6
+    du.ul_bitrate_gt: 30.0e+6

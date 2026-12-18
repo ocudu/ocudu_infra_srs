@@ -1,10 +1,9 @@
 # SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
 # SPDX-License-Identifier: BSD-3-Clause-Open-MPI
 
-# Interoperability with FlexRIC over E2. The stack underneath is the srsUE one, so this suite only
-# adds what the RIC brings: the RC and KPM xApps subscribe for the whole iperf and the E2 interface
-# is validated once it is over
+# FlexRIC interoperability over E2 during traffic with an srsUE.
 
+# Run bidirectional UDP while FlexRIC RC and KPM xApps subscribe over E2.
 udp_bidirectional:
   template: iperf.test_gnb_ric
   request: interop_flexric

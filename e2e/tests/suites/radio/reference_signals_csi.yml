@@ -1,0 +1,168 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# SRS and PRS configuration and periodic and aperiodic CSI reporting.
+
+# Check aperiodic SRS configuration while the UE passes traffic.
+srs_aperiodic:
+  <<: &base_config
+    template: ue_simulator.test_gnb
+    request: zmq_mme
+    ue_sim:
+      config: [1cell.cfg, udp_singleue.cfg]
+      parameters:
+        dl_bitrate: 10.0e+6
+        ul_bitrate: 10.0e+6
+        traffic_duration: 2
+    gnb:
+      config: [cu_cp.yml, du.yml, tdd_default.yml, prach_config.yml, mac_pcap.yml]
+      parameters:
+        prach_config_index: 159
+        zero_correlation_zone: 0
+    core:
+      config: [baseline.cfg]
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, srs_aperiodic_wband.yml, mac_pcap.yml]
+  feature_ids: [MVP-FUNC-PHY-16-4]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    du.c_srs_eq: 61
+
+# Check wideband SRS configuration while the UE passes traffic.
+srs_wideband:
+  <<: *base_config
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, srs_periodic_wband.yml, mac_pcap.yml]
+  feature_ids: [MVP-FUNC-PHY-16-3, MVP-FUNC-PHY-16-5]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    du.c_srs_eq: 60
+
+# Check narrowband SRS configuration while the UE passes traffic.
+srs_narrowband:
+  <<: *base_config
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, srs_narrowband.yml, mac_pcap.yml]
+  feature_ids: [MVP-FUNC-PHY-16-6]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    du.c_srs_eq: 0
+
+# Check periodic CSI configuration while the UE passes traffic.
+periodic_csi:
+  <<: *base_config
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 10.0e+6
+      ul_bitrate: 10.0e+6
+      traffic_duration: 10
+  feature_ids: [MVP-FUNC-MIMO-16-1]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    du.nof_pucch_f0f1_invalid_harqs_le: 0
+    du.nof_pucch_f2f3f4_invalid_harqs_le: 0
+    du.nof_pucch_f2f3f4_invalid_csis_le: 0
+    du.nof_pusch_invalid_harqs_le: 0
+    du.nof_pusch_invalid_csis_le: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+
+# Check aperiodic CSI configuration while the UE passes traffic.
+aperiodic_csi:
+  <<: *base_config
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 10.0e+6
+      ul_bitrate: 10.0e+6
+      traffic_duration: 10
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, aperiodic_csi.yml, mac_pcap.yml]
+  feature_ids: [MVP-FUNC-MIMO-16-1]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    du.nof_pucch_f0f1_invalid_harqs_le: 0
+    du.nof_pucch_f2f3f4_invalid_harqs_le: 0
+    du.nof_pucch_f2f3f4_invalid_csis_le: 0
+    du.nof_pusch_invalid_harqs_le: 0
+    du.nof_pusch_invalid_csis_le: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+
+# Exercise the downlink positioning reference signal configuration.
+prs:
+  <<: *base_config
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 10.0e+6
+      ul_bitrate: 10.0e+6
+      traffic_duration: 10
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, prs.yml, mac_pcap.yml]
+  feature_ids: [MVP-FUNC-POS-16-2]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0

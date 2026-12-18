@@ -1,0 +1,200 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# Intra-cell and inter-RU handover within a DU, including key regeneration and random access variants.
+
+# Check intra-frequency handover between FR1 cells on different RUs of one DU.
+inter_ru_fr1: &inter_ru_ho_base_config
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [2cell_intrafreq_chsim.cfg, handover.cfg]
+    parameters:
+      dl_bitrate: 1.0e+6
+      ul_bitrate: 1.0e+6
+      traffic_duration: 100
+      nof_ue: &nof_ue 1
+      num_cells: 2
+  gnb:
+    config: [cu_cp.yml, du.yml, 2cell_intrafreq.yml, mobility.yml, tdd_default.yml, sib2345.yml, mac_pcap.yml]
+    parameters:
+      num_cells: 2
+  core:
+    config: [baseline.cfg]
+  feature_ids: [MVP-FUNC-MOB-1-b, MVP-FUNC-MOB-9, MVP-FUNC-MOB-14, MVP-FUNC-BAS-16-2, DU-GEN-2-a, CU-GEN-5]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 250 # allow some KOs during HO transitions
+    ue.nof_ko_dl_le: 250 # allow some KOs during HO transitions
+    du.nof_ko_ul_le: 250 # allow some KOs during HO transitions
+    ue.nof_ko_ul_le: 250 # allow some KOs during HO transitions
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: *nof_ue
+    ue.nof_handovers_ge: 20 # calculated based on the duration
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    du.t312_eq: 3 # ms200
+    du.nof_sib3_ge: 1
+    du.nof_sib4_ge: 1
+
+# Check intra-frequency handover between FR2 cells on different RUs of one DU.
+inter_ru_fr2:
+  <<: *inter_ru_ho_base_config
+  ue_sim:
+    config: [2cell_intrafreq_chsim.cfg, handover.cfg]
+    parameters:
+      dl_bitrate: 1.0e+6
+      ul_bitrate: 1.0e+6
+      traffic_duration: 100
+      nof_ue: *nof_ue
+      band: 261
+      dl_nr_arfcn: 2074171
+      ssb_nr_arfcn: 2073691
+      common_scs: 120
+      num_cells: 2
+  gnb:
+    config: [cu_cp.yml, du.yml, prach_config.yml, 2cell_intrafreq.yml, mobility.yml, tdd_default.yml, sib2345.yml, mac_pcap.yml]
+    parameters:
+      num_cells: 2
+      zero_correlation_zone: 0
+      band: 261
+      dl_nr_arfcn: 2074171
+      common_scs: 120
+      prach_config_index: 121
+  feature_ids: [MVP-FUNC-MOB-1-b]
+
+# Verify conditional handover between RUs of one DU.
+inter_ru_conditional_ho:
+  <<: *inter_ru_ho_base_config
+  ue_sim:
+    config: [2cell_intrafreq_chsim.cfg, handover.cfg]
+    parameters:
+      dl_bitrate: 1.0e+6
+      ul_bitrate: 1.0e+6
+      traffic_duration: 100
+      nof_ue: *nof_ue
+      num_cells: 2
+  gnb:
+    config: [cu_cp.yml, du.yml, 2cell_intrafreq.yml, conditional_ho.yml, tdd_default.yml, mac_pcap.yml]
+    parameters:
+      num_cells: 2
+  feature_ids: [MVP-FUNC-MOB-15]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 250 # allow some KOs during HO transitions
+    ue.nof_ko_dl_le: 250 # allow some KOs during HO transitions
+    du.nof_ko_ul_le: 250 # allow some KOs during HO transitions
+    ue.nof_ko_ul_le: 250 # allow some KOs during HO transitions
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: *nof_ue
+    ue.nof_handovers_ge: 20 # calculated based on the duration
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+
+# Verify inter-RU handover using contention-free random access.
+inter_ru_cfra_ho:
+  <<: *inter_ru_ho_base_config
+  ue_sim:
+    config: [2cell_intrafreq_chsim.cfg, handover.cfg]
+    parameters:
+      dl_bitrate: 1.0e+6
+      ul_bitrate: 1.0e+6
+      traffic_duration: 100
+      nof_ue: *nof_ue
+      num_cells: 2
+  gnb:
+    config: [cu_cp.yml, du.yml, 2cell_intrafreq.yml, mobility.yml, cfra_ho.yml, tdd_default.yml, mac_pcap.yml]
+    parameters:
+      num_cells: 2
+  feature_ids: [DU-GEN-2-b]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 250 # allow some KOs during HO transitions
+    ue.nof_ko_dl_le: 250 # allow some KOs during HO transitions
+    du.nof_ko_ul_le: 250 # allow some KOs during HO transitions
+    ue.nof_ko_ul_le: 250 # allow some KOs during HO transitions
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: *nof_ue
+    ue.nof_handovers_ge: 20 # calculated based on the duration
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+
+# Verify intra-cell handover for key regeneration in FR1.
+intra_ru_key_regen: &intra_ru_ho_base_config
+  markers: [asan, tsan]
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell.cfg, key_regen.cfg]
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml]
+  core:
+    config: [baseline.cfg]
+  feature_ids: [MVP-FUNC-MOB-1-a]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    # Key regeneration involves the UE PRACHing, which can leave old HARQ processes unfinished
+    du.nof_ko_dl_le: 20
+    ue.nof_ko_dl_le: 20
+    du.nof_ko_ul_le: 20
+    ue.nof_ko_ul_le: 20
+    ue.nof_handovers_eq: 1
+    du.nof_reestablishments_request_eq: 0
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    core.nof_pdu_session_establishment_accept_ge: 25
+    all.errors_le: 0
+    all.warnings_le: 0
+
+# Verify intra-cell handover for key regeneration in FR2.
+intra_ru_fr2_key_regen:
+  <<: *intra_ru_ho_base_config
+  markers: []
+  ue_sim:
+    config: [1cell.cfg, key_regen.cfg]
+    parameters:
+      band: 261
+      dl_nr_arfcn: 2074171
+      ssb_nr_arfcn: 2073691
+      common_scs: 120
+  gnb:
+    config: [cu_cp.yml, du.yml, prach_config.yml, tdd_default.yml]
+    parameters:
+      zero_correlation_zone: 0
+      band: 261
+      dl_nr_arfcn: 2074171
+      common_scs: 120
+      prach_config_index: 121
+  feature_ids: [MVP-FUNC-MOB-1-a]
+
+# Exercise intra-cell handover during a TAU request scenario.
+intra_ru_tau_request:
+  # TODO: Verify that the TAU request was sent.
+  <<: *intra_ru_ho_base_config
+  markers: []
+  ue_sim:
+    config: [1cell.cfg, tau_request.cfg]
+  feature_ids: [CU-GEN-7]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    ue.nof_handovers_eq: 0
+    du.nof_reestablishments_request_eq: 0
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0

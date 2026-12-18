@@ -1,0 +1,235 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# Baseline SISO cell operation across FDD and TDD profiles, including split CU/DU operation.
+
+# Check SISO attach and traffic on a 50 MHz band n3 FDD cell.
+band3_bw50: &fdd_siso_base_config
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 10.0e+6
+      ul_bitrate: 10.0e+6
+      dl_nr_arfcn: 368500
+      ssb_nr_arfcn: 364090
+      band: 3
+      bandwidth: 50
+      common_scs: 15
+  gnb:
+    config: [cu_cp.yml, du.yml]
+    parameters:
+      dl_nr_arfcn: 368500
+      bandwidth: 50
+      band: 3
+      common_scs: 15
+  core:
+    config: [baseline.cfg]
+  feature_ids: [MVP-FUNC-PHY-16-12, MVP-FUNC-BW-16-1]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+
+# Check SISO attach and traffic on a 5 MHz band n3 FDD cell.
+band3_bw5:
+  <<: *fdd_siso_base_config
+  gnb:
+    config: [cu_cp.yml, du.yml]
+    parameters:
+      dl_nr_arfcn: 368500
+      bandwidth: 5
+      band: 3
+      common_scs: 15
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 10.0e+6
+      ul_bitrate: 10.0e+6
+      dl_nr_arfcn: 368500
+      ssb_nr_arfcn: 368410
+      band: 3
+      bandwidth: 5
+      common_scs: 15
+
+# Check attach and bidirectional traffic on the baseline SISO TDD gNB profile.
+baseline_gnb: &tdd_siso_base_config
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  markers: [asan, tsan]
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 10.0e+6
+      ul_bitrate: 10.0e+6
+      traffic_duration: 8
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, sib12.yml, rlm_ssb_csi.yml, mac_pcap.yml]
+  core:
+    config: [baseline.cfg]
+  feature_ids: [MVP-ARCH-INTF-4, MVP-FUNC-ARCH-16-1, MVP-FUNC-PHY-16-13, MVP-FUNC-PHY-16-15, MVP-FUNC-BAS-16-2, MVP-FUNC-TDD-16-1, MVP-FUNC-TDD-16-2, MVP-FUNC-RLM-16-1, MVP-FUNC-RACH-16-1, MVP-FUNC-MOB-9, MVP-ARCH-GEN-1, MVP-ARCH-GEN-2, DU-GEN-1, DU-PHY-2, DU-GEN-5, DU-PHY-5, DU-PHY-6, DU-PHY-4, MVP-FUNC-SVCS-17-1, MVP-FUNC-BW-16-1]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    du.nof_sib1_ge: 1
+    du.nof_sib2_ge: 1
+    du.dl_max_mcs_ge: 27
+    du.ul_max_mcs_ge: 27
+    du.nof_rlm_ssb_resources_ge: 1
+    du.nof_rlm_csi_rs_resources_ge: 1
+    all.errors_le: 0
+    all.warnings_le: 0
+
+# Check attach and traffic with separate CU-CP, CU-UP, and DU nodes over E1 and F1.
+baseline_cu_du:
+  markers: [asan, tsan]
+  template: ue_simulator.test_cucp_cuup
+  request: zmq_cucp_cuup
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 10.0e+6
+      ul_bitrate: 10.0e+6
+      traffic_duration: 6
+  cu_cp:
+    config: [cu_cp.yml]
+  cu_up:
+    config: [cu_up.yml]
+  du:
+    config: [du.yml, tdd_default.yml, sib12.yml, rlm_ssb_csi.yml, mac_pcap.yml]
+  core:
+    config: [baseline.cfg]
+  feature_ids: [MVP-ARCH-INTF-6, MVP-ARCH-INTF-7, MVP-ARCH-INTF-9, MVP-ARCH-INTF-10, MVP-ARCH-INTF-11]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    du.nof_sib1_ge: 1
+    du.nof_sib2_ge: 1
+    du.dl_max_mcs_ge: 27
+    du.ul_max_mcs_ge: 27
+    all.errors_le: 0
+    all.warnings_le: 0
+
+# Check bidirectional traffic with the mixed DDDSUUUUDD TDD pattern.
+tdd_mixed:
+  <<: *tdd_siso_base_config
+  markers: []
+  gnb:
+    config: [cu_cp.yml, du.yml, prach_config.yml, tdd_mixed.yml, mac_pcap.yml]
+    parameters:
+      zero_correlation_zone: 0
+      prach_config_index: 156
+  feature_ids: [MVP-FUNC-TDD-16-4]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    du.dl_max_mcs_ge: 26
+    du.ul_max_mcs_ge: 27
+    all.errors_le: 0
+    all.warnings_le: 0
+
+# Check bidirectional traffic with the DL-heavy DDDSUUDDDD TDD pattern.
+tdd_dl_heavy:
+  <<: *tdd_siso_base_config
+  markers: []
+  gnb:
+    config: [cu_cp.yml, du.yml, prach_config.yml, tdd_72b.yml, mac_pcap.yml]
+    parameters:
+      zero_correlation_zone: 0
+      prach_config_index: 156
+  feature_ids: [MVP-FUNC-TDD-16-5]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    du.dl_max_mcs_ge: 27
+    du.ul_max_mcs_ge: 27
+    all.errors_le: 0
+    all.warnings_le: 0
+
+# Exercise radio link monitoring with SSB as the only reference signal.
+rlm_ssb_only:
+  <<: *tdd_siso_base_config
+  markers: []
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, sib12.yml, rlm_ssb.yml, mac_pcap.yml]
+  feature_ids: [MVP-FUNC-RLM-16-1]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    du.nof_rlm_ssb_resources_ge: 1
+    du.nof_rlm_csi_rs_resources_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+
+# Exercise radio link monitoring with CSI-RS as the only reference signal.
+rlm_csi_rs_only:
+  <<: *tdd_siso_base_config
+  markers: []
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, sib12.yml, rlm_csi_rs.yml, mac_pcap.yml]
+  feature_ids: [MVP-FUNC-RLM-16-1]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    du.nof_rlm_csi_rs_resources_ge: 1
+    du.nof_rlm_ssb_resources_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0

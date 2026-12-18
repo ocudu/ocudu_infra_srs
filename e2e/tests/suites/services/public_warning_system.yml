@@ -1,0 +1,275 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# Static and AMF-triggered ETWS and CMAS warnings for connected and idle UEs.
+
+# Verify the cell broadcasts statically configured ETWS primary and secondary warnings.
+etws:
+  markers: [asan, tsan]
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 10.0e+6
+      ul_bitrate: 10.0e+6
+      traffic_duration: 2
+      pws_events: true
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, etws.yml, mac_pcap.yml]
+  core:
+    config: [baseline.cfg]
+  feature_ids: [MVP-FUNC-SVCS-16-5]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    du.nof_sib6_ge: 1
+    du.nof_sib7_ge: 1
+
+# Verify the cell broadcasts statically configured ETWS and CMAS warnings.
+etws_cmas:
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 10.0e+6
+      ul_bitrate: 10.0e+6
+      traffic_duration: 2
+      pws_events: true
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, etws_cmas.yml, mac_pcap.yml]
+  core:
+    config: [baseline.cfg]
+  feature_ids: [CU-GEN-1, MVP-FUNC-SVCS-16-5]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    du.nof_sib6_ge: 1
+    du.nof_sib7_ge: 1
+    du.nof_sib8_ge: 1
+
+# Verify an AMF-triggered ETWS warning reaches a connected UE.
+etws_mme_triggered:
+  # The core sends the warning mid-session. The test checks the NGAP response and SIB6/SIB7.
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 10.0e+6
+      ul_bitrate: 10.0e+6
+      traffic_duration: 30
+      pws_events: true
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, pws.yml, mac_pcap.yml]
+    parameters:
+      time_multiplier: &time_multiplier 10
+  core:
+    config: [baseline.cfg, pws_trigger.cfg]
+    parameters:
+      time_multiplier: *time_multiplier
+  feature_ids: [MVP-FUNC-SVCS-16-5]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    cu_cp.nof_write_replace_warning_request_ge: 1
+    cu_cp.nof_write_replace_warning_response_ge: 1
+    cu_cp.nof_write_replace_warning_request_ue_connected_ge: 1
+    du.nof_sib6_ge: 1
+    du.nof_sib7_ge: 1
+    du.nof_sib8_le: 0
+    ue.nof_etws_msg_received_ge: 1
+
+# Verify a long AMF-triggered ETWS warning reaches a connected UE.
+etws_mme_triggered_long:
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 10.0e+6
+      ul_bitrate: 10.0e+6
+      traffic_duration: 30
+      pws_events: true
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, pws.yml, mac_pcap.yml]
+    parameters:
+      time_multiplier: *time_multiplier
+  core:
+    config: [baseline.cfg, pws_trigger_long.cfg]
+    parameters:
+      time_multiplier: *time_multiplier
+  feature_ids: [MVP-FUNC-SVCS-16-5]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    cu_cp.nof_write_replace_warning_request_ge: 1
+    cu_cp.nof_write_replace_warning_response_ge: 1
+    cu_cp.nof_write_replace_warning_request_ue_connected_ge: 1
+    du.nof_sib6_ge: 1
+    du.nof_sib7_ge: 1
+    du.nof_sib8_le: 0
+    ue.nof_etws_msg_received_ge: 1
+
+# Verify an AMF-triggered CMAS warning reaches a connected UE.
+cmas_mme_triggered:
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 10.0e+6
+      ul_bitrate: 10.0e+6
+      traffic_duration: 30
+      pws_events: true
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, pws.yml, mac_pcap.yml]
+    parameters:
+      time_multiplier: *time_multiplier
+  core:
+    config: [baseline.cfg, pws_trigger_cmas.cfg]
+    parameters:
+      time_multiplier: *time_multiplier
+  feature_ids: [MVP-FUNC-SVCS-16-5]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    cu_cp.nof_write_replace_warning_request_ge: 1
+    cu_cp.nof_write_replace_warning_response_ge: 1
+    cu_cp.nof_write_replace_warning_request_ue_connected_ge: 1
+    du.nof_sib8_ge: 1
+    du.nof_sib6_le: 0
+    du.nof_sib7_le: 0
+    ue.nof_cmas_msg_received_ge: 1
+
+# Verify an idle UE is paged and receives an AMF-triggered ETWS warning.
+etws_mme_triggered_rrc_idle:
+  # The short inactivity timer and zero continuous traffic put the UE in Idle before the trigger.
+  # The core and gNB use the same time multiplier so the warning follows the release.
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 0
+      ul_bitrate: 0
+      traffic_duration: 30
+      pws_events: true
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, pws.yml, inactivity_timer.yml, mac_pcap.yml]
+    parameters:
+      time_multiplier: *time_multiplier
+  core:
+    config: [baseline.cfg, pws_trigger.cfg]
+    parameters:
+      time_multiplier: *time_multiplier
+  feature_ids: [MVP-FUNC-SVCS-16-5]
+  criteria:
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    cu_cp.nof_write_replace_warning_request_ge: 1
+    cu_cp.nof_write_replace_warning_response_ge: 1
+    cu_cp.nof_write_replace_warning_request_ue_connected_eq: 0
+    du.nof_sib6_ge: 1
+    du.nof_sib7_ge: 1
+    du.nof_sib8_le: 0
+    ue.nof_etws_msg_received_ge: 1
+
+# Verify an idle UE is paged and receives an AMF-triggered CMAS warning.
+cmas_mme_triggered_rrc_idle:
+  # The short inactivity timer and zero continuous traffic put the UE in Idle before the trigger.
+  template: ue_simulator.test_gnb
+  request: zmq_mme
+  ue_sim:
+    config: [1cell.cfg, udp_singleue.cfg]
+    parameters:
+      dl_bitrate: 0
+      ul_bitrate: 0
+      traffic_duration: 30
+      pws_events: true
+  gnb:
+    config: [cu_cp.yml, du.yml, tdd_default.yml, pws.yml, inactivity_timer.yml, mac_pcap.yml]
+    parameters:
+      time_multiplier: *time_multiplier
+  core:
+    config: [baseline.cfg, pws_trigger_cmas.cfg]
+    parameters:
+      time_multiplier: *time_multiplier
+  feature_ids: [MVP-FUNC-SVCS-16-5]
+  criteria:
+    du.nof_ko_dl_le: 0
+    ue.nof_ko_dl_le: 0
+    du.nof_ko_ul_le: 0
+    ue.nof_ko_ul_le: 0
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: 1
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    all.errors_le: 0
+    all.warnings_le: 0
+    cu_cp.nof_write_replace_warning_request_ge: 1
+    cu_cp.nof_write_replace_warning_response_ge: 1
+    cu_cp.nof_write_replace_warning_request_ue_connected_eq: 0
+    du.nof_sib8_ge: 1
+    du.nof_sib6_le: 0
+    du.nof_sib7_le: 0
+    ue.nof_cmas_msg_received_ge: 1

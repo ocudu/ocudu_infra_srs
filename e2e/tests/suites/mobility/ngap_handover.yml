@@ -1,0 +1,307 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# NGAP handover between CUs across FR1 and FR2 with shared and separate CU-UPs.
+
+# Check inter-CU handover between FR1 cells with a change of CU-UP.
+fr1: &base_config
+  template: ue_simulator.test_2gnb
+  request: zmq_2gnb
+  core:
+    config: [baseline.cfg]
+    parameters:
+      log_level: debug
+  ue_sim:
+    config: [2cell_chsim.cfg, handover.cfg]
+    parameters:
+      dl_bitrate: 1.0e+6
+      ul_bitrate: 1.0e+6
+      traffic_duration: 100
+      nof_ue: &nof_ue 1
+      num_cells: 2
+  gnb:
+    items:
+      - config: [cu_cp.yml, inter_cu_mobility_1.yml, du.yml, tdd_default.yml, sib2345.yml]
+        parameters:
+          gnb_id: 411
+          ran_node_name: ocudu01
+          pci: 1
+          cell_offset: 0
+      - config: [cu_cp.yml, inter_cu_mobility_2.yml, du.yml, tdd_default.yml, sib2345.yml]
+        parameters:
+          gnb_id: 412
+          ran_node_name: ocudu02
+          pci: 2
+          cell_offset: 1
+  feature_ids: [MVP-FUNC-MOB-1-e, MVP-FUNC-MOB-4]
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 550 # allow some KOs during HO transitions
+    ue.nof_ko_dl_le: 550 # allow some KOs during HO transitions
+    du.nof_ko_ul_le: 550 # allow some KOs during HO transitions
+    ue.nof_ko_ul_le: 550 # allow some KOs during HO transitions
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: *nof_ue
+    ue.nof_handovers_ge: 20 # calculated based on the duration
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    du.errors_le: 0
+    du.warnings_le: 0
+
+# Check inter-CU handover between FR2 cells with a change of CU-UP.
+fr2:
+  <<: *base_config
+  ue_sim:
+    config: [2cell_intrafreq_chsim.cfg, handover.cfg]
+    parameters:
+      dl_bitrate: 1.0e+6
+      ul_bitrate: 1.0e+6
+      traffic_duration: 100
+      nof_ue: *nof_ue
+      num_cells: 2
+      band: 261
+      dl_nr_arfcn: 2074171
+      ssb_nr_arfcn: 2073691
+      common_scs: 120
+  gnb:
+    items:
+      - config: [cu_cp.yml, inter_cu_mobility_1.yml, du.yml, prach_config.yml, tdd_default.yml, sib2345.yml]
+        parameters:
+          zero_correlation_zone: 0
+          gnb_id: 411
+          ran_node_name: ocudu01
+          neighbor_ssb_arfcn: 2073691
+          neighbor_band: 261
+          neighbor_ssb_scs: 120
+          band: 261
+          dl_nr_arfcn: 2074171
+          common_scs: 120
+          prach_config_index: 121
+          pci: 1
+          cell_offset: 0
+      - config: [cu_cp.yml, inter_cu_mobility_2.yml, du.yml, prach_config.yml, tdd_default.yml, sib2345.yml]
+        parameters:
+          zero_correlation_zone: 0
+          gnb_id: 412
+          ran_node_name: ocudu02
+          neighbor_ssb_arfcn: 2073691
+          neighbor_band: 261
+          neighbor_ssb_scs: 120
+          band: 261
+          dl_nr_arfcn: 2074171
+          common_scs: 120
+          prach_config_index: 121
+          pci: 2
+          cell_offset: 1
+  feature_ids: [MVP-FUNC-MOB-1-e]
+
+# Check inter-CU handover between FR1 cells sharing a CU-UP.
+same_cu_up_fr1: &base_same_cu_up
+  template: ue_simulator.test_2cucp_1cuup_2du
+  request: zmq_2cucp_1cuup_2du
+  core:
+    config: [baseline.cfg]
+    parameters:
+      log_level: debug
+  ue_sim:
+    config: [2cell_chsim.cfg, handover.cfg]
+    parameters:
+      dl_bitrate: 1.0e+6
+      ul_bitrate: 1.0e+6
+      traffic_duration: 100
+      nof_ue: *nof_ue
+      num_cells: 2
+  cu_cp:
+    items:
+      - config: [cu_cp.yml, inter_cu_mobility_1.yml]
+        parameters:
+          gnb_id: 411
+          ran_node_name: ocudu01
+          log_level: debug
+      - config: [cu_cp.yml, inter_cu_mobility_2.yml]
+        parameters:
+          gnb_id: 412
+          ran_node_name: ocudu02
+          log_level: debug
+  cu_up:
+    config: [cu_up.yml]
+  du:
+    items:
+      - config: [du.yml, tdd_default.yml, sib2345.yml]
+        parameters:
+          gnb_id: 411
+          pci: 1
+          cell_offset: 0
+      - config: [du.yml, tdd_default.yml, sib2345.yml]
+        parameters:
+          gnb_du_id: 0
+          gnb_id: 412
+          pci: 2
+          cell_offset: 1
+  criteria:
+    du.dl_bitrate_gt: 0
+    du.ul_bitrate_gt: 0
+    du.nof_ko_dl_le: 550 # allow some KOs during HO transitions
+    ue.nof_ko_dl_le: 550 # allow some KOs during HO transitions
+    du.nof_ko_ul_le: 550 # allow some KOs during HO transitions
+    ue.nof_ko_ul_le: 550 # allow some KOs during HO transitions
+    du.nof_reestablishments_request_eq: 0
+    core.nof_pdu_session_establishment_accept_eq: *nof_ue
+    ue.nof_handovers_ge: 20 # calculated based on the duration
+    du.nof_error_indications_le: 0
+    du.nof_ues_at_stop_eq: 0
+    du.errors_le: 0
+    du.warnings_le: 0
+  feature_ids: [MVP-FUNC-MOB-1-d]
+
+# Check inter-CU handover between FR2 cells sharing a CU-UP.
+same_cu_up_fr2:
+  <<: *base_same_cu_up
+  ue_sim:
+    config: [2cell_intrafreq_chsim.cfg, handover.cfg]
+    parameters:
+      dl_bitrate: 1.0e+6
+      ul_bitrate: 1.0e+6
+      traffic_duration: 100
+      nof_ue: *nof_ue
+      num_cells: 2
+      band: 261
+      dl_nr_arfcn: 2074171
+      ssb_nr_arfcn: 2073691
+      common_scs: 120
+  cu_cp:
+    items:
+      - config: [cu_cp.yml, inter_cu_mobility_1.yml]
+        parameters:
+          gnb_id: 411
+          ran_node_name: ocudu01
+          neighbor_ssb_arfcn: 2073691
+          neighbor_band: 261
+          neighbor_ssb_scs: 120
+      - config: [cu_cp.yml, inter_cu_mobility_2.yml]
+        parameters:
+          gnb_id: 412
+          ran_node_name: ocudu02
+          neighbor_ssb_arfcn: 2073691
+          neighbor_band: 261
+          neighbor_ssb_scs: 120
+  du:
+    items:
+      - config: [du.yml, prach_config.yml, tdd_default.yml, sib2345.yml]
+        parameters:
+          zero_correlation_zone: 0
+          gnb_id: 411
+          band: 261
+          dl_nr_arfcn: 2074171
+          common_scs: 120
+          prach_config_index: 121
+          pci: 1
+          cell_offset: 0
+      - config: [du.yml, prach_config.yml, tdd_default.yml, sib2345.yml]
+        parameters:
+          gnb_du_id: 0
+          zero_correlation_zone: 0
+          gnb_id: 412
+          band: 261
+          dl_nr_arfcn: 2074171
+          common_scs: 120
+          prach_config_index: 121
+          pci: 2
+          cell_offset: 1
+  feature_ids: [MVP-FUNC-MOB-1-d]
+
+# Check inter-CU handover between FR1 and FR2 with a change of CU-UP.
+fr1_fr2:
+  <<: *base_config
+  ue_sim:
+    # Inter-frequency UE config:
+    # Cell 2 is FR2 (n261, 120 kHz SCS), matching gNB-2 below.
+    config: [2cell_interfreq_chsim.cfg, handover.cfg]
+    parameters:
+      dl_bitrate: 1.0e+6
+      ul_bitrate: 1.0e+6
+      traffic_duration: 100
+      nof_ue: *nof_ue
+      num_cells: 2
+      # FR2 cell-2 parameters (must match gNB-2 below)
+      band_2: 261
+      bandwidth_2: 100
+      dl_nr_arfcn_2: 2074171
+      ssb_nr_arfcn_2: 2073691
+      common_scs_2: 120
+  gnb:
+    items:
+      - config: [cu_cp.yml, inter_cu_mobility_1.yml, du.yml, tdd_default.yml, sib2345.yml]
+        parameters:
+          gnb_id: 411
+          ran_node_name: ocudu01
+          neighbor_ssb_arfcn: 2073691
+          neighbor_band: 261
+          neighbor_ssb_scs: 120
+          pci: 1
+          cell_offset: 0
+      - config: [cu_cp.yml, inter_cu_mobility_2.yml, du.yml, prach_config.yml, tdd_default.yml, sib2345.yml]
+        parameters:
+          zero_correlation_zone: 0
+          gnb_id: 412
+          ran_node_name: ocudu02
+          pci: 2
+          dl_nr_arfcn: 2074171
+          band: 261
+          common_scs: 120
+          prach_config_index: 121
+          cell_offset: 1
+  feature_ids: [MVP-FUNC-MOB-2-d]
+
+# Check inter-CU handover between FR1 and FR2 when both cells share a CU-UP.
+same_cu_up_fr1_fr2:
+  <<: *base_same_cu_up
+  ue_sim:
+    # Inter-frequency UE config:
+    # Cell 2 is FR2 (n261, 120 kHz SCS), matching DU-2 below.
+    config: [2cell_interfreq_chsim.cfg, handover.cfg]
+    parameters:
+      dl_bitrate: 1.0e+6
+      ul_bitrate: 1.0e+6
+      traffic_duration: 100
+      nof_ue: *nof_ue
+      num_cells: 2
+      # FR2 cell-2 parameters (must match DU-2 below)
+      band_2: 261
+      bandwidth_2: 100
+      dl_nr_arfcn_2: 2074171
+      ssb_nr_arfcn_2: 2073691
+      common_scs_2: 120
+  cu_cp:
+    items:
+      - config: [cu_cp.yml, inter_cu_mobility_1.yml]
+        parameters:
+          gnb_id: 411
+          ran_node_name: ocudu01
+          neighbor_ssb_arfcn: 2073691
+          neighbor_band: 261
+          neighbor_ssb_scs: 120
+      - config: [cu_cp.yml, inter_cu_mobility_2.yml]
+        parameters:
+          gnb_id: 412
+          ran_node_name: ocudu02
+  du:
+    items:
+      - config: [du.yml, tdd_default.yml, sib2345.yml]
+        parameters:
+          gnb_id: 411
+          pci: 1
+          cell_offset: 0
+      - config: [du.yml, prach_config.yml, tdd_default.yml, sib2345.yml]
+        parameters: # FR2 config parameters
+          gnb_du_id: 0
+          zero_correlation_zone: 0
+          gnb_id: 412
+          pci: 2
+          dl_nr_arfcn: 2074171
+          band: 261
+          common_scs: 120
+          prach_config_index: 121
+          cell_offset: 1
+  feature_ids: [MVP-FUNC-MOB-2-e]
