@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
+# SPDX-License-Identifier: BSD-3-Clause-Open-MPI
+
+# Include after the E2E job definitions so scheduled pipelines show setup in the build stage.
+get retina version:
+  stage: build
+
+retina demolition:
+  stage: build
