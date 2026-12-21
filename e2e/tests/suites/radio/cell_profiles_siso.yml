@@ -73,6 +73,7 @@ baseline_gnb: &tdd_siso_base_config
       dl_bitrate: 10.0e+6
       ul_bitrate: 10.0e+6
       traffic_duration: 8
+      traffic_start: 1.5
   gnb:
     config: [cu_cp.yml, du.yml, tdd_default.yml, sib12.yml, rlm_ssb_csi.yml, mac_pcap.yml]
   core:
@@ -109,6 +110,7 @@ baseline_cu_du:
       dl_bitrate: 10.0e+6
       ul_bitrate: 10.0e+6
       traffic_duration: 6
+      traffic_start: 1.5
   cu_cp:
     config: [cu_cp.yml]
   cu_up:
