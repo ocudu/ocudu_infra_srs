@@ -60,38 +60,44 @@ Check the scheduled pipelines defined at the end of [.gitlab/main.tf](../../.git
 
 ## 4. Retina CI/CD Configuration
 
-The Retina framework runs in containers during test execution. When you modify Retina code in your fork, the CI/CD pipeline automatically:
+You can fork the repository, update your fork from upstream, and open a merge request without configuring Retina CI/CD variables.
 
-- Runs tests to verify the changes
-- Builds Python packages and publishes them to a PyPI registry
-- Builds container images and pushes them to a container registry
-- E2E tests automatically use these container images
+### Option A: Use Prebuilt Retina Images and Packages
 
-You can configure this behavior based on your needs.
+Forks use the public OCUDU registries by default. These registries provide the images and packages for Retina versions published by OCUDU.
 
-### Option A: Skip Retina CI/CD (For Users Not Modifying Retina)
+### Option B: Publish Retina Images and Packages
 
-If you're not interested in modifying or building Retina components, you can skip the entire Retina CI/CD pipeline.
+Set `PUBLISH_RETINA` to a non-empty value such as `1` in **Settings → CI/CD → Variables** on each project that publishes Retina. To disable publishing, remove the variable or clear its value.
 
-In your GitLab project, go to **Settings → CI/CD → Variables** and add:
+| Variable | Purpose | Example |
+|----------|---------|---------|
+| `RETINA_PROJECT_PATH` | GitLab project path for Retina container images | `your-group/ocudu_infra_srs` |
+| `RETINA_PROJECT_ID` | GitLab project ID for the Retina Python package registry | `12345678` |
 
-| Variable | Value | Description |
-|----------|-------|-------------|
-| `SKIP_RETINA_CI` | `true` | Disables Retina building pipelines |
+A push to the project's default branch builds and publishes missing versioned images and Python packages, then updates the image tags. This also works for the first push to a project with an empty registry.
 
-**Important:** If you skip the Retina CI/CD, you **must** configure your fork to pull pre-built images from an external registry:
+You can also build images from a merge request between branches in your fork. Add the `ci-retina-force` label to publish Python packages and build the containers regardless of which files changed.
 
-| Variable | Value | Example |
-|----------|-------|---------|
-| `RETINA_REGISTRY_URI` | External container registry path | `registry.gitlab.com/ocudu/ocudu_infra_srs/retina` |
-| `DOCKER_AUTH_CONFIG` | Authentication configuration | See below |
+Image publishing on protected branches uses the shared builder's signing variables `COSIGN_PRIVATE_KEY_B64`, `COSIGN_PASSWORD`, and `COSIGN_PUBLIC_KEY`.
 
-If the external registry is private, configure `DOCKER_AUTH_CONFIG`:
+### Advanced Registry Configuration
+
+Use these overrides for custom setups such as hosting outside GitLab or pulling from a private registry.
+
+| Variable | Purpose | Example |
+|----------|---------|---------|
+| `RETINA_REGISTRY_URI` | Full container registry path for Retina image pulls and pushes | `registry.example.com/team/project/retina` |
+| `OCUDU_REGISTRY_URI` | Registry path for OCUDU builder images. Set this alongside the Retina variables when using a fork of OCUDU. | `registry.gitlab.com/your-group/ocudu` |
+| `RETINA_PYPI_INDEX` | Package index for installing Retina packages | `https://packages.example.com/simple` |
+| `DOCKER_AUTH_CONFIG` | GitLab Runner credentials for pulling from a private container registry | See the example below. |
+
+To configure private image pulls through the CI/CD variable, use this format for `DOCKER_AUTH_CONFIG`. [GitLab Runner registry authentication](https://docs.gitlab.com/ci/docker/using_docker_images/#access-an-image-from-a-private-container-registry)
 
 ```json
 {
   "auths": {
-    "registry.gitlab.com": {
+    "registry.example.com": {
       "auth": "<base64(username:token)>"
     }
   }
@@ -106,32 +112,9 @@ echo -n "username:token" | base64
 
 For GitLab Container Registry, create a [Deploy Token](https://docs.gitlab.com/ee/user/project/deploy_tokens/) with `read_registry` scope in the source project.
 
-### Option B: Use Default Retina CI/CD (Recommended for Development)
+To push images to an external registry, configure `REGISTRY_AUTH_SERVER`, `REGISTRY_AUTH_USERNAME`, and `REGISTRY_AUTH_PASSWORD` with credentials that can write to the registry.
 
-Default behavior when `SKIP_RETINA_CI` is not set. Builds and publishes to your fork's GitLab registries (no configuration required).
-
-**Initial Setup:**
-
-When forking via [GitLab UI](https://docs.gitlab.com/ee/user/project/repository/forking_workflow.html#create-a-fork), the pipeline in charge of building and pushing retina artifacts won't trigger automatically. The pipeline will be created if you setup your repository using git commands.
-
-To force a re-build of retina packages and containers, open an MR with the label `ci-retina-force`.
-
-**Ongoing Updates:**
-
-Pipelines trigger automatically when you update main branch (via git push/merge or [GitLab's update fork button](https://docs.gitlab.com/ee/user/project/repository/forking_workflow.html#update-your-fork)), so Retina Images and Packages will be built after each update.
-
-#### Use Custom Registries with Retina CI/CD
-
-If you want to build Retina but publish to external/custom registries instead of GitLab's built-in ones.
-
-**Container Registry Configuration:**
-
-| Variable | Value | Example |
-|----------|-------|---------|
-| `RETINA_REGISTRY_URI` | Your custom container registry path | `myregistry.example.com/retina` |
-| `DOCKER_AUTH_CONFIG` | Authentication for your registry | See Option A. You'll need write access to the registry. |
-
-**Python Package Registry (PyPI) Configuration:**
+For Python package uploads, configure Twine separately.
 
 | Variable | Value | Example |
 |----------|-------|---------|

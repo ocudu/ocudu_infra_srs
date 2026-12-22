@@ -202,10 +202,11 @@ include:
       - if: $OCUDU_TOOLS_PROJECT  # CI/CD variable; unset: no AI jobs
 
 variables:
-  RETINA_REGISTRY_URI: ${CI_REGISTRY_IMAGE}/retina
-  RETINA_PYPI_INDEX: ${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/pypi
+  RETINA_PROJECT_PATH: ocudu/ocudu_infra_srs
+  RETINA_REGISTRY_URI: ${OCUDU_REGISTRY_SERVER}/${RETINA_PROJECT_PATH}/retina
+  RETINA_PROJECT_ID: "78028160"
+  RETINA_PYPI_INDEX: ${CI_API_V4_URL}/projects/${RETINA_PROJECT_ID}/packages/pypi/simple
   AMARISOFT_VERSION: "2026-12-12"
-  # SKIP_RETINA_CI: "true" # Define this variable to any value to skip retina ci/cd (here or in project settings)
 
 headers:
   extends: .headers

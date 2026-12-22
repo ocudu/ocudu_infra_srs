@@ -22,11 +22,8 @@ include:
 
 .retina ci rules:
   rules:
-    - &skip_retina_ci
-      if: $SKIP_RETINA_CI
-      when: never
-    - &skip_mr_fork
-      if: $ON_MR_FORK
+    - &skip_retina_publish
+      if: $PUBLISH_RETINA == null || $PUBLISH_RETINA == "" || $ON_MR_FORK
       when: never
     - &force_retina_ci
       if: $CI_MERGE_REQUEST_LABELS =~ /ci-retina-force/
@@ -37,11 +34,8 @@ include:
           - retina/**/*
           - .gitlab-ci.yml  # Amarisoft version
     - &retina_on_default_branch
+      # A publishing project can populate an empty registry without an MR pipeline.
       if: $ON_DEFAULT_BRANCH
-      changes:
-        paths:
-          - retina/**/*
-        compare_to: "$CI_COMMIT_BEFORE_SHA"
 
 .retina python:
   before_script:
@@ -72,8 +66,6 @@ retina tox [protocol]:
   variables:
     PY_DIR: retina/protocol
   rules:
-    - *skip_retina_ci
-    - *skip_mr_fork
     - if: $ON_MR
       changes:
         paths:
@@ -84,8 +76,6 @@ retina tox [client]:
   variables:
     PY_DIR: retina/client
   rules:
-    - *skip_retina_ci
-    - *skip_mr_fork
     - if: $ON_MR
       changes:
         paths:
@@ -96,8 +86,6 @@ retina tox [orchestrator]:
   variables:
     PY_DIR: retina/orchestrator
   rules:
-    - *skip_retina_ci
-    - *skip_mr_fork
     - if: $ON_MR
       changes:
         paths:
@@ -108,8 +96,6 @@ retina tox [viavi]:
   variables:
     PY_DIR: retina/viavi
   rules:
-    - *skip_retina_ci
-    - *skip_mr_fork
     - if: $ON_MR
       changes:
         paths:
@@ -120,8 +106,6 @@ retina tox [launcher]:
   variables:
     PY_DIR: retina/launcher
   rules:
-    - *skip_retina_ci
-    - *skip_mr_fork
     - if: $ON_MR
       changes:
         paths:
@@ -132,8 +116,6 @@ retina tox [agent]:
   variables:
     PY_DIR: retina/agent
   rules:
-    - *skip_retina_ci
-    - *skip_mr_fork
     - if: $ON_MR
       changes:
         paths:
@@ -145,14 +127,13 @@ retina tox [agent]:
   stage: ci
   retry: 2
   rules:
-    - *skip_retina_ci
-    - *skip_mr_fork
+    - *skip_retina_publish
     - *force_retina_ci
     - *retina_on_default_branch
 
-retina publish deps:
+retina publish wheel:
   extends:
-    - .publish deps
+    - .publish wheel
     - .retina publish
   parallel:
     matrix:
@@ -165,25 +146,30 @@ retina publish deps:
             "retina/launcher",
             "retina/agent",
           ]
-        PYTHON_VERSION: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
 
-retina publish wheel:
+retina publish deps:
   extends:
-    - .publish wheel
+    - .publish deps
     - .retina publish
+  needs:
+    - get retina version
+    # Some packages install other Retina packages from this registry.
+    - job: retina publish wheel
+      artifacts: false
   parallel:
     matrix:
       - PY_DIR: *py_dir_libs
+        PYTHON_VERSION: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
 
 # Publish Containers
 .retina containers:
   extends: .docker-builder
   stage: ci
   rules:
-    - *skip_retina_ci
-    - *skip_mr_fork
+    - *skip_retina_publish
     - *force_retina_ci
     - *retina_on_mr
+    - *retina_on_default_branch
   retry: 2
   variables:
     REGISTRY_URI: ${RETINA_REGISTRY_URI}
@@ -260,12 +246,12 @@ retina containers [ocudu]:
 retina containers [open5gs]:
   extends: .retina containers images
   rules:
-    - *skip_retina_ci
-    - *skip_mr_fork
+    - *skip_retina_publish
     - *force_retina_ci
     - <<: *retina_on_mr
       when: delayed
       start_in: 1 minute
+    - *retina_on_default_branch
   variables:
     NAME: open5gs
     VERSION: ${OPEN5GS_VERSION}_${RETINA_VERSION}
@@ -274,12 +260,12 @@ retina containers [open5gs]:
 retina containers [flexric]:
   extends: .retina containers images
   rules:
-    - *skip_retina_ci
-    - *skip_mr_fork
+    - *skip_retina_publish
     - *force_retina_ci
     - <<: *retina_on_mr
       when: delayed
       start_in: 1 minute
+    - *retina_on_default_branch
   variables:
     NAME: flexric
     FLEXRIC_REPO_URL: https://gitlab.eurecom.fr/mosaic5g/flexric.git
@@ -290,12 +276,12 @@ retina containers [flexric]:
 retina containers [srsue]:
   extends: .retina containers images
   rules:
-    - *skip_retina_ci
-    - *skip_mr_fork
+    - *skip_retina_publish
     - *force_retina_ci
     - <<: *retina_on_mr
       when: delayed
       start_in: 1 minute
+    - *retina_on_default_branch
   variables:
     NAME: srsue
     VERSION: ${SRSUE_VERSION}_${RETINA_VERSION}
@@ -305,12 +291,12 @@ retina containers [srsue]:
 retina containers:
   extends: .retina containers images
   rules:
-    - *skip_retina_ci
-    - *skip_mr_fork
+    - *skip_retina_publish
     - *force_retina_ci
     - <<: *retina_on_mr
       when: delayed
       start_in: 1 minute
+    - *retina_on_default_branch
   variables:
     CACHE: "false" # Just FROM agent + minimal apt
   parallel:
@@ -327,8 +313,7 @@ publish latest:
     - .retina containers
   retry: 2
   rules:
-    - *skip_retina_ci
-    - *skip_mr_fork
+    - *skip_retina_publish
     - *force_retina_ci
     - *retina_on_default_branch
   script:
@@ -354,8 +339,7 @@ publish local version:
     - .docker copy
   retry: 2
   rules:
-    - *skip_retina_ci
-    - *skip_mr_fork
+    - *skip_retina_publish
     - *force_retina_ci
     - *retina_on_default_branch
   variables:

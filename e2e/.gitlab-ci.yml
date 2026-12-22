@@ -110,6 +110,8 @@ dynamically generated pipeline validation:
 .trigger e2e:
   stage: e2e
   rules:
+    - if: $ON_MR_FORK
+      when: never
     - if: $ON_MR
     - if: $ON_WEB
   when: manual
