@@ -195,8 +195,13 @@ include:
   - local: e2e/ci/scheduled_stages.yml
     rules:
       - if: $CI_PIPELINE_SOURCE == "schedule"
-  - local: docs/.gitlab-ci.yml
+  - local: e2e/ci/e2e_stages.yml
+    rules:
+      - if: $CI_PIPELINE_SOURCE == "schedule"
   - local: .gitlab-ci-stages.yml
+    rules:
+      - if: $CI_PIPELINE_SOURCE != "schedule"
+  - local: docs/.gitlab-ci.yml
   - local: .gitlab/ci/ai.yml
     rules:
       - if: $OCUDU_TOOLS_PROJECT  # CI/CD variable; unset: no AI jobs

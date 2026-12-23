@@ -362,19 +362,20 @@ def create_pipeline_file(path, pipeline):
         print(f"⚠️ Error writing to file: {e}")
 
 
-def generate_stages_file(stages_output_path, dynamic_stages):
+def generate_stages_file(pipelines_output_path, dynamic_stages):
     """
-    Generates .gitlab-ci-stages.yml at the repo root with the full stages list.
+    Generates e2e/ci/e2e_stages.yml, the stages of scheduled and child e2e pipelines.
     """
 
-    path = Path(stages_output_path) / ".gitlab-ci-stages.yml"
+    path = Path(pipelines_output_path) / "e2e_stages.yml"
     try:
         with open(path, "w", encoding="utf-8") as f:
             f.write(generate_header())
+            # build first, so the setup jobs moved there can be needed by ci/static jobs.
             stages = [
+                "build",
                 "ci",
                 "static",
-                "build",
                 "e2e",
                 "viavi",
             ]
@@ -477,7 +478,7 @@ def generate_pipelines_dynamically(input_path, pipelines_output_path, stages_out
         include_path = os.path.relpath(pipeline_path, start=stages_output_path)
         pipeline_includes.append((pipeline, include_path))
 
-    generate_stages_file(stages_output_path, dynamic_stages)
+    generate_stages_file(pipelines_output_path, dynamic_stages)
     generate_e2e_template(stages_output_path, pipelines_output_path, pipeline_includes)
 
 
@@ -508,7 +509,7 @@ def main():
     parser.add_argument(
         "--stages_output_path",
         type=str,
-        help="Output path where the yml file that holds the stages will be generated. (default: `%(default)s`)'",
+        help="Repository root, the base of the generated include paths. (default: `%(default)s`)'",
         default="../../",
     )
 

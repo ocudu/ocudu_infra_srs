@@ -1,15 +1,10 @@
 # SPDX-FileCopyrightText: Copyright (C) 2021-2026 Software Radio Systems Limited
 # SPDX-License-Identifier: BSD-3-Clause-Open-MPI
 
+# Stages of non-scheduled pipelines. Scheduled and child pipelines use e2e/ci/e2e_stages.yml.
 stages:
   - ci
   - static
   - build
   - e2e
   - viavi
-  - access
-  - mobility
-  - radio
-  - services
-  - traffic_and_load
-  - interop

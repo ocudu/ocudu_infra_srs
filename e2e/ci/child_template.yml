@@ -15,7 +15,7 @@ spec:
       description: "OCUDU reference branch or tag."
 ---
 include:
-  - local: .gitlab-ci-stages.yml
+  - local: e2e/ci/e2e_stages.yml
   # `build` base, extended by `release zmq`.
   - local: templates/build.yml
     inputs:
@@ -64,3 +64,8 @@ include:
           paths:
             - amarisoft.${AMARISOFT_VERSION}/
           policy: pull-push
+
+# RETINA_VERSION comes from the parent trigger job.
+get retina version:
+  rules:
+    - when: never
